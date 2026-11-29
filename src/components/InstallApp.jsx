@@ -1,21 +1,17 @@
 import { useEffect, useState } from 'react'
 import PixelIcon from './PixelIcon'
-import Reveal from './Reveal'
 
 const DISMISS_KEY = 'sakunode-install-dismissed'
 
 export default function InstallApp() {
   const [prompt, setPrompt] = useState(() => window.__sakunodeInstallPrompt || null)
-  const [hidden, setHidden] = useState(false)
+  const [visible, setVisible] = useState(false)
   const [ios, setIos] = useState(false)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
     const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone
-    if (standalone || window.sessionStorage?.getItem(DISMISS_KEY)) {
-      setHidden(true)
-      return undefined
-    }
+    if (standalone || window.sessionStorage?.getItem(DISMISS_KEY)) return undefined
 
     setIos(/iPad|iPhone|iPod/.test(window.navigator.userAgent || ''))
     setPrompt(window.__sakunodeInstallPrompt || null)
@@ -26,24 +22,26 @@ export default function InstallApp() {
       setPrompt(event)
       setMessage('')
     }
-    const onInstalled = () => setHidden(true)
+    const onInstalled = () => setVisible(false)
     window.addEventListener('beforeinstallprompt', onPrompt)
     window.addEventListener('appinstalled', onInstalled)
 
+    const timer = setTimeout(() => setVisible(true), 1800)
     return () => {
+      clearTimeout(timer)
       window.removeEventListener('beforeinstallprompt', onPrompt)
       window.removeEventListener('appinstalled', onInstalled)
     }
   }, [])
 
-  if (hidden) return null
+  if (!visible) return null
 
   const dismiss = () => {
-    setHidden(true)
+    setVisible(false)
     try {
       window.sessionStorage?.setItem(DISMISS_KEY, '1')
     } catch {
-      // Penyimpanan bisa diblokir, kartu tetap bisa ditutup untuk sesi ini.
+      // Penyimpanan bisa diblokir, notifikasi tetap bisa ditutup untuk sesi ini.
     }
   }
 
@@ -64,39 +62,40 @@ export default function InstallApp() {
   }
 
   return (
-    <Reveal delay={120} className="mx-auto mt-10 max-w-3xl rounded-3xl border border-blue-100 bg-white/90 p-5 shadow-[0_20px_50px_rgba(37,99,235,0.10)] backdrop-blur-xl sm:p-6">
-      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white">
-          <PixelIcon name="download" size={20} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-extrabold text-slate-900">Pasang Sakunode di perangkatmu</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-            Satu ketuk, langsung terpasang seperti aplikasi.
-          </p>
+    <div className="fixed bottom-4 left-1/2 z-[60] w-[calc(100%-24px)] max-w-md -translate-x-1/2 sm:bottom-6">
+      <div className="install-banner rounded-2xl border border-blue-100 bg-white/95 p-3.5 shadow-[0_18px_50px_rgba(15,23,42,0.18)] backdrop-blur-xl">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white">
+            <PixelIcon name="download" size={18} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] font-extrabold text-slate-900">Pasang Sakunode</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+              Satu ketuk, langsung jadi aplikasi.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={install}
+            className="button button--primary shrink-0 px-3.5 py-2 text-[11.5px]"
+          >
+            Pasang
+          </button>
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="Tutup"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <PixelIcon name="close" size={13} />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={install}
-          className="button button--primary shrink-0"
-        >
-          <PixelIcon name="download" size={16} /> Pasang aplikasi
-        </button>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="Tutup"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-        >
-          <PixelIcon name="close" size={14} />
-        </button>
+        {message && (
+          <p className="mt-3 rounded-xl bg-blue-50 px-3 py-2 text-[11px] leading-snug text-blue-800">
+            {message}
+          </p>
+        )}
       </div>
-
-      {message && (
-        <p className="mt-4 rounded-2xl bg-blue-50 px-4 py-3 text-[11.5px] leading-relaxed text-blue-800">
-          {message}
-        </p>
-      )}
-    </Reveal>
+    </div>
   )
 }
