@@ -34,18 +34,18 @@ export async function handleMessage(message, { send = sendText } = {}) {
     return { type: 'empty', ok: false, phone }
   }
 
-  const pendingOtp = await store.hasPendingOtp(phone)
-  if (pendingOtp) {
-    // Format utama: "/verif <kode> <token>". Token berasal dari sesi web pemohon.
-    // Pemisah "/" atau ":" juga diterima supaya salinan dari tautan tidak gagal.
-    const otpMatch = text.match(/^(?:(?:\/?(?:verif|otp))[\s/:]+)?(\d{4,8})[\s/:]+([A-Za-z0-9_-]{16,64})$/i)
-    if (otpMatch) {
-      const userId = await store.verifyOtp(phone, otpMatch[1], otpMatch[2])
-      await reply(userId
-        ? 'Nomor WhatsApp kamu berhasil dihubungkan. Sekarang kamu bisa langsung chat catatan uang di sini.'
-        : 'Kode tidak cocok atau sudah kedaluwarsa. Minta kode baru lewat website, lalu kirim lewat tautan yang ada di halaman Setelan.')
-      return { type: 'otp', ok: Boolean(userId), verified: Boolean(userId), phone, userId: userId || null }
-    }
+  // Verifikasi dicek paling awal, sebelum status terhubung atau parser transaksi.
+  // Format utama: "/verif <kode> <token>". Token berasal dari sesi web pemohon.
+  // Pemisah "/" atau ":" juga diterima supaya salinan dari tautan tidak gagal.
+  const otpMatch = text.match(/^(?:(?:\/?(?:verif|otp))[\s/:]+)?(\d{4,8})[\s/:]+([A-Za-z0-9_-]{16,64})$/i)
+  if (otpMatch) {
+    // verifyOtp mengembalikan null bila tidak ada OTP pending. Kiriman verif
+    // yang sudah terhubung tetap dihentikan di sini, bukan jadi transaksi.
+    const userId = await store.verifyOtp(phone, otpMatch[1], otpMatch[2])
+    await reply(userId
+      ? 'Nomor WhatsApp kamu berhasil dihubungkan. Sekarang kamu bisa langsung chat catatan uang di sini.'
+      : 'Kode tidak cocok atau sudah kedaluwarsa. Minta kode baru lewat website, lalu kirim lewat tautan yang ada di halaman Setelan.')
+    return { type: 'otp', ok: Boolean(userId), verified: Boolean(userId), phone, userId: userId || null }
   }
 
   // Balasan kode tanpa token jangan sampai terbaca sebagai transaksi, baik saat

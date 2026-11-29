@@ -75,6 +75,18 @@ test('perintah yang butuh balasan tidak dikenali sebagai transaksi', () => {
   }
 })
 
+test('slash command dan token verifikasi tidak dibaca sebagai transaksi', () => {
+  for (const text of [
+    '/verif 296435 c7cd07d01470483e04199aef883f859c',
+    '/start',
+    '/help 123456',
+    'verif 296435 c7cd07d01470483e04199aef883f859c',
+    'keluar 25rb kopi c7cd07d01470483e04199aef883f859c',
+  ]) {
+    assert.equal(parseMessage(text, NOW).intent, 'unknown')
+  }
+})
+
 test('perintah hapus transaksi terakhir tetap dikenali', () => {
   for (const text of ['clear', 'hapus', 'HAPUS CATATAN', 'BATAL', 'batalkan', 'undo', 'hapus terakhir']) {
     assert.equal(parseMessage(text, NOW).intent, 'deleteLast')

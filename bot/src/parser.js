@@ -94,6 +94,11 @@ export function parseMessage(text, now = new Date()) {
   const lower = raw.toLowerCase()
 
   if (!raw) return { intent: 'unknown' }
+  // Slash command dan token verifikasi bukan transaksi. Token berupa string
+  // alfanumerik panjang, jadi jangan sampai terbaca sebagai nominal uang.
+  if (/^\//.test(raw) || /^(?:verif|otp)[\s/:]/i.test(raw) || /\b[A-Za-z0-9_-]{16,}\b/.test(raw)) {
+    return { intent: 'unknown' }
+  }
   // Perintah yang hanya menampilkan info sengaja tidak dikenali: bot satu arah,
   // jadi tidak ada gunanya meminta balasan untuk status, riwayat, rekap, atau menu.
   if (/^(bantuan|help|panduan|panduan bot|perintah|daftar perintah|\?|halo|hi|hai|menu|status|status koneksi|cek status|koneksi|cek koneksi|riwayat|lihat riwayat|terakhir|5 terakhir|catatan terakhir|transaksi terakhir|history|ringkasan|ringkasan bulan ini|rekap|rekap bulan ini|summary|total bulan ini)$/.test(lower)) return { intent: 'unknown' }

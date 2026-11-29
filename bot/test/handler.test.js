@@ -96,8 +96,9 @@ test('verifikasi menerima /verif dan kode tidak bisa dipakai ulang', async () =>
     { id: 'otp-prefix-2', from: phone, text: { body: `/verif 735214 ${LINK_TOKEN}` } },
     { send: async () => ({ dry: true }) },
   )
-  assert.notEqual(second.type, 'otp')
-  assert.notEqual(second.verified, true)
+  assert.equal(second.type, 'otp')
+  assert.equal(second.verified, false)
+  assert.equal(second.ok, false)
 })
 
 test('verifikasi menerima salinan format verif/<kode> <token>', async () => {
@@ -152,6 +153,26 @@ test('balasan kode setelah nomor terhubung tidak membuat transaksi palsu', async
     assert.equal(result.reason, 'missing_token')
   }
 
+  assert.equal(await store.countTransactions(userId), before)
+})
+
+test('perintah verifikasi ulang setelah terhubung tidak jadi transaksi', async () => {
+  config.dryRun = true
+  const phone = '6281717171717'
+  await store.requestLink('user-verif-ulang', phone, '334455', LINK_TOKEN)
+  assert.equal(await store.verifyOtp(phone, '334455', LINK_TOKEN), 'user-verif-ulang')
+  const userId = await store.getLinkedUser(phone)
+  const before = await store.countTransactions(userId)
+
+  const result = await handleMessage(
+    { id: 'otp-sudah-terhubung', from: phone, text: { body: `/verif 334455 ${LINK_TOKEN}` } },
+    { send: async () => ({ dry: true }) },
+  )
+
+  assert.equal(result.type, 'otp')
+  assert.equal(result.verified, false)
+  assert.equal(result.ok, false)
+  assert.equal(await store.getLinkedUser(phone), userId)
   assert.equal(await store.countTransactions(userId), before)
 })
 
