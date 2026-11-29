@@ -1,6 +1,5 @@
 import PixelIcon from './PixelIcon'
 import IconLegend from './IconLegend'
-import InstallApp from './InstallApp'
 import { useApp } from '../context/useApp'
 
 export default function DataSettings() {
@@ -77,7 +76,6 @@ export default function DataSettings() {
         </section>
       )}
 
-      <InstallApp />
       <IconLegend />
     </>
   )

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import BotCommands from './BotCommands'
 import FundFlowDiagram from './FundFlowDiagram'
+import InstallApp from './InstallApp'
 import PixelIcon from './PixelIcon'
 import LogoMark from './LogoMark'
 import Reveal from './Reveal'
@@ -701,6 +702,7 @@ export default function LandingPage({ onEnter, isLoggedIn = false }) {
         </div>
       </footer>
 
+      <InstallApp />
       <SyncToast tx={demoSync} onClose={closeDemoSync} />
     </div>
   )
