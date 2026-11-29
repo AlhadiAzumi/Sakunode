@@ -8,6 +8,7 @@ export default function InstallApp() {
   const [prompt, setPrompt] = useState(null)
   const [hidden, setHidden] = useState(false)
   const [ios, setIos] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
 
   useEffect(() => {
     const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone
@@ -43,18 +44,15 @@ export default function InstallApp() {
     }
   }
 
-  const install = async () => {
-    if (!prompt) return
+  const handleInstall = async () => {
+    if (!prompt) {
+      setShowHelp(true)
+      return
+    }
     await prompt.prompt()
     const { outcome } = await prompt.userChoice
     if (outcome === 'accepted') dismiss()
   }
-
-  const hint = ios
-    ? 'Di Safari, ketuk Bagikan lalu pilih Tambah ke Layar Utama.'
-    : prompt
-      ? 'Buka seperti aplikasi, data tetap sinkron dengan web.'
-      : 'Buka menu browser, lalu pilih Install Sakunode.'
 
   return (
     <Reveal delay={120} className="mx-auto mt-10 max-w-3xl rounded-3xl border border-blue-100 bg-white/90 p-5 shadow-[0_20px_50px_rgba(37,99,235,0.10)] backdrop-blur-xl sm:p-6">
@@ -64,22 +62,18 @@ export default function InstallApp() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-extrabold text-slate-900">Pasang Sakunode di perangkatmu</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">{hint}</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+            {prompt ? 'Satu ketuk, langsung terpasang.' : 'Ketuk untuk pasang di perangkatmu.'}
+          </p>
         </div>
-        {!ios && prompt && (
-          <button
-            type="button"
-            onClick={install}
-            className="shrink-0 rounded-full bg-blue-600 px-4 py-2.5 text-[12px] font-bold text-white transition hover:bg-blue-700"
-          >
-            Pasang aplikasi
-          </button>
-        )}
-        {!ios && !prompt && (
-          <span className="shrink-0 rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-bold text-slate-500">
-            Lewat menu browser
-          </span>
-        )}
+        <button
+          type="button"
+          onClick={handleInstall}
+          aria-expanded={showHelp}
+          className="shrink-0 rounded-full bg-blue-600 px-4 py-2.5 text-[12px] font-bold text-white transition hover:bg-blue-700"
+        >
+          Pasang aplikasi
+        </button>
         <button
           type="button"
           onClick={dismiss}
@@ -89,6 +83,34 @@ export default function InstallApp() {
           <PixelIcon name="close" size={14} />
         </button>
       </div>
+
+      {showHelp && (
+        <div className="mt-4 rounded-2xl bg-blue-50 p-4">
+          <p className="text-[12px] font-extrabold text-blue-900">
+            {ios ? 'Pasang lewat Safari' : 'Pasang lewat menu browser'}
+          </p>
+          <ol className="mt-2 space-y-1.5 text-[11.5px] leading-relaxed text-blue-800">
+            {ios ? (
+              <>
+                <li>1. Ketuk tombol Bagikan di Safari.</li>
+                <li>2. Pilih Tambah ke Layar Utama.</li>
+              </>
+            ) : (
+              <>
+                <li>1. Buka menu browser di pojok kanan atas.</li>
+                <li>2. Pilih Install Sakunode atau Tambahkan ke layar utama.</li>
+              </>
+            )}
+          </ol>
+          <button
+            type="button"
+            onClick={dismiss}
+            className="mt-3 rounded-full bg-white px-3.5 py-2 text-[11px] font-bold text-blue-700 shadow-sm"
+          >
+            Sudah pasang
+          </button>
+        </div>
+      )}
     </Reveal>
   )
 }
