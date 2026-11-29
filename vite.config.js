@@ -44,7 +44,7 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       },
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['iconsakunode.svg', 'icon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'Sakunode | Catatan Uang Harian & Visualisasi Arus Kas',
