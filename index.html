@@ -28,6 +28,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
     <title>Sakunode | Catatan Uang Harian dan Visualisasi Arus Kas</title>
+    <script>
+      window.__sakunodeInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.__sakunodeInstallPrompt = event;
+      });
+    </script>
     <style>
       .static-fallback { max-width: 720px; margin: 0 auto; padding: 48px 20px; color: #0f172a; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
       .static-fallback h1 { margin: 0 0 16px; font-size: 28px; line-height: 1.2; }

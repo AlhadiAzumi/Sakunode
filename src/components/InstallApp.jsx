@@ -5,7 +5,7 @@ import Reveal from './Reveal'
 const DISMISS_KEY = 'sakunode-install-dismissed'
 
 export default function InstallApp() {
-  const [prompt, setPrompt] = useState(null)
+  const [prompt, setPrompt] = useState(() => window.__sakunodeInstallPrompt || null)
   const [hidden, setHidden] = useState(false)
   const [ios, setIos] = useState(false)
   const [message, setMessage] = useState('')
@@ -18,10 +18,13 @@ export default function InstallApp() {
     }
 
     setIos(/iPad|iPhone|iPod/.test(window.navigator.userAgent || ''))
+    setPrompt(window.__sakunodeInstallPrompt || null)
 
     const onPrompt = (event) => {
       event.preventDefault()
+      window.__sakunodeInstallPrompt = event
       setPrompt(event)
+      setMessage('')
     }
     const onInstalled = () => setHidden(true)
     window.addEventListener('beforeinstallprompt', onPrompt)
@@ -48,7 +51,7 @@ export default function InstallApp() {
     if (!prompt) {
       setMessage(ios
         ? 'Buka Safari, ketuk Bagikan, lalu pilih Tambah ke Layar Utama.'
-        : 'Browser ini belum menyediakan pasang otomatis. Buka lewat Chrome atau Edge, lalu ketuk tombol ini.')
+        : 'Chrome butuh sekitar 30 detik dan satu ketukan di halaman sebelum tombol ini aktif. Tunggu sebentar, lalu ketuk lagi.')
       return
     }
 
@@ -56,6 +59,8 @@ export default function InstallApp() {
     await prompt.prompt()
     const { outcome } = await prompt.userChoice
     if (outcome === 'accepted') dismiss()
+    window.__sakunodeInstallPrompt = null
+    setPrompt(null)
   }
 
   return (

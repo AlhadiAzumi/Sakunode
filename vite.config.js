@@ -48,6 +48,10 @@ export default defineConfig({
         background_color: '#F8FAFC',
         display: 'standalone',
         lang: 'id',
+        dir: 'ltr',
+        id: '/',
+        orientation: 'portrait',
+        categories: ['finance'],
         start_url: '/',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
