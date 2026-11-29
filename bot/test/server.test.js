@@ -154,6 +154,27 @@ test('webhook memakai payload.entry dan mencatat log OTP', async () => {
   assert.equal(statusData.linked, true)
 })
 
+test('uji push butuh auth dan menolak mode uji', async () => {
+  const unauth = await fetch(`${base}/api/push/test`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  assert.equal(unauth.status, 401)
+
+  const response = await fetch(`${base}/api/push/test`, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer token-uji',
+      'Content-Type': 'application/json',
+    },
+    body: '{}',
+  })
+  assert.equal(response.status, 503)
+  const data = await response.json()
+  assert.match(data.error, /mode uji/i)
+})
+
 test('webhook tanpa signature Meta ditolak saat app secret aktif', async () => {
   const { config } = await import('../src/config.js')
   const savedSecret = config.appSecret

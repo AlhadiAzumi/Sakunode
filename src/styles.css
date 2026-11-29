@@ -1217,6 +1217,7 @@ code {
 }
 .notifications-panel__enable:hover:not(:disabled) { background: #1d4ed8; }
 .notifications-panel__enable:disabled { opacity: 0.6; cursor: default; }
+.notifications-panel__status + .notifications-panel__enable { margin-top: 8px; }
 
 /* ---------- Toast & loading ---------- */
 

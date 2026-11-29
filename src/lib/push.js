@@ -35,6 +35,44 @@ export async function setAppBadge(count) {
   }
 }
 
+export async function pushStatus() {
+  const supported = pushSupported()
+  const permission = supported ? Notification.permission : 'unsupported'
+  let subscribed = false
+  if (supported && permission === 'granted') {
+    try {
+      const registration = await navigator.serviceWorker.ready
+      subscribed = Boolean(await registration.pushManager.getSubscription())
+    } catch {
+      subscribed = false
+    }
+  }
+  return { supported, permission, subscribed }
+}
+
+export async function sendTestPush() {
+  const apiUrl = (import.meta.env.VITE_BOT_API_URL || '').replace(/\/$/, '')
+  if (!apiUrl) throw new Error('Alamat bot belum dikonfigurasi.')
+  if (!supabase) throw new Error('Masuk ke akun Sakunode dulu.')
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Sesi login tidak ditemukan. Masuk lagi, ya.')
+
+  let response
+  try {
+    response = await fetch(`${apiUrl}/api/push/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: '{}',
+    })
+  } catch {
+    throw new Error(`Tidak bisa menghubungi bot di ${apiUrl}.`)
+  }
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(payload.error || 'Gagal mengirim notifikasi uji.')
+  return payload
+}
+
 export async function enablePushNotifications(userId) {
   if (!userId) throw new Error('Masuk ke akun Sakunode dulu.')
   if (!pushSupported()) throw new Error('Browser ini belum mendukung notifikasi.')
@@ -67,6 +105,15 @@ export async function enablePushNotifications(userId) {
     auth: keys.auth,
   }, { onConflict: 'user_id,endpoint' })
   if (error) throw error
+
+  const { data: saved, error: checkError } = await supabase
+    .from('push_subscriptions')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('endpoint', data.endpoint)
+    .maybeSingle()
+  if (checkError) throw checkError
+  if (!saved) throw new Error('Langganan belum tersimpan. Coba jalankan ulang supabase/setup.sql.')
 
   return true
 }

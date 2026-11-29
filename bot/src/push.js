@@ -3,10 +3,27 @@ import { config } from './config.js'
 import * as store from './store.js'
 
 let configured = false
+let warnedMissingKey = false
+
+export function pushConfigured() {
+  return Boolean(config.vapidPublicKey && config.vapidPrivateKey)
+}
+
+export async function pushSubscriptionCount(userId) {
+  if (config.dryRun || !userId) return 0
+  const subscriptions = await store.listPushSubscriptions(userId)
+  return subscriptions.length
+}
 
 function configure() {
   if (configured) return true
-  if (!config.vapidPublicKey || !config.vapidPrivateKey) return false
+  if (!pushConfigured()) {
+    if (!warnedMissingKey) {
+      console.error('[Web Push] Kunci VAPID belum terpasang. Set VAPID_PUBLIC_KEY dan VAPID_PRIVATE_KEY di Vercel bot, lalu deploy ulang.')
+      warnedMissingKey = true
+    }
+    return false
+  }
   webpush.setVapidDetails(config.vapidSubject, config.vapidPublicKey, config.vapidPrivateKey)
   configured = true
   return true

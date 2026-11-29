@@ -5,6 +5,7 @@ import { config } from './config.js'
 import { getWebhookChallenge, isValidMetaSignature, sendWhatsAppMessage } from './meta.js'
 import { handleMessage } from './handler.js'
 import { normalizePhone } from './parser.js'
+import { pushConfigured, pushSubscriptionCount, sendPushToUser } from './push.js'
 import * as store from './store.js'
 
 const app = express()
@@ -264,6 +265,32 @@ app.delete('/api/link', requireUser, async (req, res) => {
   try {
     await store.removeLink(req.user.id)
     return res.json({ ok: true })
+  } catch (error) {
+    return res.status(500).json({ error: error.message })
+  }
+})
+
+// Dipanggil tombol "Uji notifikasi" di panel lonceng. Tidak mengirim data privat.
+app.post('/api/push/test', requireUser, async (req, res) => {
+  try {
+    if (config.dryRun) {
+      return res.status(503).json({ error: 'Bot masih mode uji. Web Push belum aktif.' })
+    }
+    if (!pushConfigured()) {
+      return res.status(503).json({ error: 'Kunci VAPID belum terpasang di bot. Pasang VAPID_PUBLIC_KEY dan VAPID_PRIVATE_KEY di Vercel.' })
+    }
+    const subscriptions = await pushSubscriptionCount(req.user.id)
+    if (!subscriptions) {
+      return res.status(404).json({ error: 'Perangkat ini belum terdaftar. Klik Aktifkan notifikasi dulu.' })
+    }
+    const sent = await sendPushToUser(req.user.id, {
+      title: 'Notifikasi Sakunode aktif',
+      body: 'Ini notifikasi uji dari Sakunode.',
+      url: '/dashboard',
+      tag: 'sakunode-test',
+      icon: '/icon-192.png',
+    })
+    return res.json({ ok: sent > 0, sent })
   } catch (error) {
     return res.status(500).json({ error: error.message })
   }

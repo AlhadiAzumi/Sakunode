@@ -217,7 +217,7 @@ Singkatnya:
 
 Bisa dicoba dulu tanpa Meta/Supabase dengan `BOT_DRY_RUN=true`. Balasan bot muncul di terminal.
 
-Notifikasi PWA otomatis dibuat setiap transaksi atau tabungan dari WhatsApp berhasil tersimpan. Buka ikon lonceng di website, lalu pilih **Aktifkan notifikasi** supaya notifikasi juga muncul di perangkat. Pasangan kunci VAPID wajib dipasang di Vercel project bot, dan website memakai kunci publik bawaan atau `VITE_VAPID_PUBLIC_KEY`. Lencana angka didukung di PWA desktop dan iOS. Di Android, launcher otomatis menampilkan titik selama notifikasi belum dibaca, tetapi angka tidak bisa diatur oleh web.
+Notifikasi PWA otomatis dibuat setiap transaksi atau tabungan dari WhatsApp berhasil tersimpan. Buka ikon lonceng di website, lalu pilih **Aktifkan notifikasi** supaya notifikasi juga muncul di perangkat. Tombol **Uji notifikasi** di panel lonceng bisa dipakai untuk memastikan Web Push sampai ke HP. Pasangan kunci VAPID wajib dipasang di Vercel project bot, dan website memakai kunci publik bawaan atau `VITE_VAPID_PUBLIC_KEY`. Lonceng memperbarui isi lewat Realtime dengan polling 15 detik dan refresh saat aplikasi kembali aktif. Lencana angka didukung di PWA desktop dan iOS. Di Android, launcher otomatis menampilkan titik selama notifikasi belum dibaca, tetapi angka tidak bisa diatur oleh web.
 
 ## Ide lanjutan
 

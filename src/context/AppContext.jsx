@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getCategory, isSavingsTx } from '../lib/categories'
-import { enablePushNotifications, notificationPermission, setAppBadge } from '../lib/push'
+import { enablePushNotifications, notificationPermission, pushStatus, sendTestPush, setAppBadge } from '../lib/push'
 import { isCloudMode, supabase } from '../lib/supabase'
 
 const STORAGE_KEY = 'catatan-uang:transactions:v1'
@@ -94,6 +94,8 @@ export function AppProvider({ children }) {
   const [notifications, setNotifications] = useState([])
   const [notificationsLoading, setNotificationsLoading] = useState(false)
   const [pushBusy, setPushBusy] = useState(false)
+  const [pushTestBusy, setPushTestBusy] = useState(false)
+  const [pushState, setPushState] = useState({ supported: false, permission: 'unsupported', subscribed: false })
 
   // Id yang dibuat/dihapus lewat web tidak perlu memicu toast realtime dobel.
   const localInsertIds = useRef(new Set())
@@ -258,6 +260,8 @@ export function AppProvider({ children }) {
   }, [userId, showToast, rememberLocalId])
 
   // Notifikasi dari bot WhatsApp muncul di lonceng web lewat tabel notifications.
+  // Realtime dipakai kalau tersedia, dengan polling dan refresh saat jendela
+  // aktif sebagai cadangan kalau event Realtime tidak sampai.
   useEffect(() => {
     if (!isCloudMode || !userId) {
       setNotifications([])
@@ -266,19 +270,43 @@ export function AppProvider({ children }) {
 
     let active = true
     let channel
-    setNotificationsLoading(true)
-    supabase
-      .from('notifications')
-      .select('id, title, body, type, source_id, read_at, created_at')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(50)
-      .then(({ data, error }) => {
-        if (!active) return
-        if (error) showToast('Gagal memuat notifikasi: ' + error.message, 'error')
-        else setNotifications(data || [])
+    let busy = false
+    let initialized = false
+    const seen = new Set()
+
+    const announceNew = (item) => {
+      if (!initialized || !item?.id || seen.has(item.id)) return
+      seen.add(item.id)
+      showToast(`Notifikasi baru: ${item.title || 'Sakunode'}`)
+    }
+
+    const load = async () => {
+      if (!active || busy) return
+      busy = true
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('id, title, body, type, source_id, read_at, created_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(50)
+      if (active) {
+        if (error) {
+          showToast('Gagal memuat notifikasi: ' + error.message, 'error')
+        } else {
+          const items = data || []
+          if (initialized) items.forEach((item) => announceNew(item))
+          seen.clear()
+          items.forEach((item) => seen.add(item.id))
+          setNotifications(items)
+          initialized = true
+        }
         setNotificationsLoading(false)
-      })
+      }
+      busy = false
+    }
+
+    setNotificationsLoading(true)
+    load()
 
     channel = supabase
       .channel(`notification-live-${userId}`)
@@ -291,11 +319,13 @@ export function AppProvider({ children }) {
         if (!active) return
         if (payload.eventType === 'DELETE') {
           const id = payload.old?.id
+          if (id) seen.delete(id)
           if (id) setNotifications((prev) => prev.filter((item) => item.id !== id))
           return
         }
         const item = payload.new
         if (!item?.id) return
+        if (payload.eventType === 'INSERT') announceNew(item)
         setNotifications((prev) => {
           if (payload.eventType === 'UPDATE') {
             return prev.map((current) => (current.id === item.id ? item : current))
@@ -306,8 +336,18 @@ export function AppProvider({ children }) {
       })
       .subscribe()
 
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') load()
+    }
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    window.addEventListener('focus', refreshWhenVisible)
+    const timer = setInterval(refreshWhenVisible, 15000)
+
     return () => {
       active = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+      window.removeEventListener('focus', refreshWhenVisible)
       if (channel) supabase.removeChannel(channel)
     }
   }, [userId, showToast])
@@ -584,6 +624,16 @@ export function AppProvider({ children }) {
     setAppBadge(isCloudMode && userId ? unreadNotifications : 0)
   }, [userId, unreadNotifications])
 
+  const refreshPushState = useCallback(async () => {
+    const status = await pushStatus()
+    setPushState(status)
+    return status
+  }, [])
+
+  useEffect(() => {
+    refreshPushState()
+  }, [userId, refreshPushState])
+
   const markNotificationRead = useCallback(async (id) => {
     if (!isCloudMode || !userId) return
     const readAt = new Date().toISOString()
@@ -622,6 +672,7 @@ export function AppProvider({ children }) {
     setPushBusy(true)
     try {
       await enablePushNotifications(userId)
+      await refreshPushState()
       showToast('Notifikasi Sakunode aktif di perangkat ini.')
       return true
     } catch (error) {
@@ -629,6 +680,25 @@ export function AppProvider({ children }) {
       return false
     } finally {
       setPushBusy(false)
+    }
+  }, [userId, showToast, refreshPushState])
+
+  const testPush = useCallback(async () => {
+    if (!isCloudMode || !userId) {
+      showToast('Masuk ke akun Sakunode dulu.', 'error')
+      return false
+    }
+    setPushTestBusy(true)
+    try {
+      const result = await sendTestPush()
+      if (!result?.ok) throw new Error('Notifikasi uji belum sampai ke perangkat ini.')
+      showToast('Notifikasi uji dikirim. Cek panel notifikasi HP kamu.')
+      return true
+    } catch (error) {
+      showToast(error?.message || 'Gagal mengirim notifikasi uji.', 'error')
+      return false
+    } finally {
+      setPushTestBusy(false)
     }
   }, [userId, showToast])
 
@@ -649,8 +719,11 @@ export function AppProvider({ children }) {
     markNotificationRead,
     markAllNotificationsRead,
     pushBusy,
+    pushTestBusy,
+    pushState,
     pushPermission: notificationPermission(),
     enablePush,
+    testPush,
     toast,
     showToast,
     addTransaction,
@@ -665,7 +738,7 @@ export function AppProvider({ children }) {
   }), [
     authLoading, dataLoading, transactions, lastSyncedTx, settings, updateSettings, profile, updateProfile, toast, showToast,
     notifications, notificationsLoading, unreadNotifications, markNotificationRead, markAllNotificationsRead,
-    pushBusy, enablePush,
+    pushBusy, pushTestBusy, pushState, enablePush, testPush,
     addTransaction, updateTransaction, deleteTransaction,
     signIn, signUp, signInWithGoogle, signOut, exportData, clearLocalData,
     session?.user,

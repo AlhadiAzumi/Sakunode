@@ -16,8 +16,11 @@ function formatNotificationTime(value) {
 export default function NotificationsBell() {
   const {
     mode, user, notifications, notificationsLoading, unreadNotifications,
-    markNotificationRead, markAllNotificationsRead, pushBusy, pushPermission, enablePush,
+    markNotificationRead, markAllNotificationsRead, pushBusy, pushTestBusy,
+    pushState, pushPermission, enablePush, testPush,
   } = useApp()
+  const permission = pushState?.permission || pushPermission
+  const pushActive = Boolean(pushState?.subscribed && permission === 'granted')
   const [open, setOpen] = useState(false)
   const [panelStyle, setPanelStyle] = useState({ visibility: 'hidden' })
   const wrapper = useRef(null)
@@ -116,15 +119,28 @@ export default function NotificationsBell() {
       </div>
 
       <div className="notifications-panel__footer">
-        {pushPermission === 'granted' && (
-          <p className="notifications-panel__status">Notifikasi aktif di perangkat ini.</p>
+        {pushActive && (
+          <>
+            <p className="notifications-panel__status">Notifikasi aktif di perangkat ini.</p>
+            <button
+              type="button"
+              className="notifications-panel__enable"
+              onClick={testPush}
+              disabled={pushTestBusy}
+            >
+              {pushTestBusy ? 'Mengirim...' : 'Uji notifikasi'}
+            </button>
+          </>
         )}
-        {pushPermission === 'denied' && (
+        {permission === 'denied' && (
           <p className="notifications-panel__status">
             Izin diblokir. Ubah di pengaturan browser untuk mengaktifkan kembali.
           </p>
         )}
-        {pushPermission !== 'granted' && pushPermission !== 'denied' && pushPermission !== 'unsupported' && (
+        {permission === 'unsupported' && (
+          <p className="notifications-panel__status">Browser ini belum mendukung notifikasi.</p>
+        )}
+        {!pushActive && permission !== 'denied' && permission !== 'unsupported' && (
           <button
             type="button"
             className="notifications-panel__enable"
