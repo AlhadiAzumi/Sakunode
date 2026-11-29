@@ -36,9 +36,16 @@ const PromoPage = lazy(() => import('../animasi/PromoPage.tsx'))
 function LoadingScreen() {
   return (
     <div className="loading-screen">
+      <div className="loading-screen__glow" aria-hidden="true" />
       <div className="loading-screen__mark"><LogoMark className="h-full w-full rounded-[16px]" /></div>
-      <div className="loading-screen__spinner" />
-      <p>Menyiapkan catatanmu…</p>
+      <strong className="loading-screen__brand">Sakunode</strong>
+      <p>Menyiapkan catatanmu...</p>
+      <div className="loading-screen__progress" aria-hidden="true"><span /></div>
+      <div className="loading-screen__skeleton" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
     </div>
   )
 }
@@ -232,7 +239,7 @@ export default function App() {
     || (mode === 'local' ? 'teman' : firstName.charAt(0).toUpperCase() + firstName.slice(1))
 
   return (
-    <div className={`app-shell pixel-app dash-shell${sidebarOpen ? ' is-sidebar-open' : ''}`}>
+    <div className={`app-shell pixel-app dash-shell dash-shell--enter${sidebarOpen ? ' is-sidebar-open' : ''}`}>
       <DashboardSidebar
         open={sidebarOpen}
         tab={tab}
