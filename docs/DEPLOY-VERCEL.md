@@ -57,9 +57,14 @@ Jangan pakai prefix `VITE_` untuk secret.
 | `WHATSAPP_VERIFY_TOKEN` | `catatan-uang-secret` |
 | `WHATSAPP_API_VERSION` | `v25.0` |
 | `WEB_ORIGIN` | `https://sakunode.web.id` (domain lama boleh tetap masuk daftar kalau masih redirect) |
+| `VAPID_PUBLIC_KEY` | `BNMpmr...Fc9kc` |
+| `VAPID_PRIVATE_KEY` | kunci privat VAPID, jangan pernah dipublish |
+| `VAPID_SUBJECT` | `mailto:sakunode@gmail.com` |
 | `BOT_DRY_RUN` | `false` |
 
-Variabel `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, dan `VITE_BOT_API_URL` tetap diisi di **project website**, bukan di project bot. Tambahkan juga `VITE_TURNSTILE_SITE_KEY` bila ingin menimpa nilai bawaan, dan aktifkan Secret Key Turnstile di Supabase → **Authentication → Attack Protection**. `VITE_BOT_WA_URL` opsional untuk menimpa tautan `wa.me` nomor bot yang dipakai sebagai cadangan kirim OTP manual. Nilai bawaan sudah ada di kode dan bukan kontak pribadi.
+Variabel `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, dan `VITE_BOT_API_URL` tetap diisi di **project website**, bukan di project bot. Tambahkan juga `VITE_TURNSTILE_SITE_KEY` bila ingin menimpa nilai bawaan, dan aktifkan Secret Key Turnstile di Supabase → **Authentication → Attack Protection**. `VITE_BOT_WA_URL` opsional untuk menimpa tautan `wa.me` nomor bot yang dipakai sebagai cadangan kirim OTP manual. Nilai bawaan sudah ada di kode dan bukan kontak pribadi. `VITE_VAPID_PUBLIC_KEY` opsional karena nilai bawaan sudah ada di kode; yang wajib dipasang di Vercel bot adalah `VAPID_PRIVATE_KEY` dan `VAPID_PUBLIC_KEY` yang satu pasangan.
+
+Jalankan ulang `supabase/setup.sql` setelah menambah tabel `notifications` dan `push_subscriptions`. Notifikasi bot masuk ke tabel `notifications` dan dikirim sebagai Web Push ke semua langganan di `push_subscriptions`. Izin notifikasi diminta dari ikon lonceng di website.
 
 ## 4. Cek & uji
 
@@ -103,6 +108,8 @@ Harus balas `TEST123`. Terakhir, kirim `masuk uang 10 ribu` dari nomor yang terd
 | Token mati mendadak | Temporary token hanya 24 jam |
 | *Test Messaging Account Disabled* | Verifikasi bisnis Meta belum approve di sisi Meta |
 | Error CORS di website | `WEB_ORIGIN` belum sama dengan domain website |
+| Notifikasi tidak muncul | Jalankan ulang `supabase/setup.sql`, lalu klik **Aktifkan notifikasi** pada lonceng website |
+| Web Push gagal di log bot | Pasangkan `VAPID_PUBLIC_KEY` dan `VAPID_PRIVATE_KEY` di Vercel bot, lalu deploy ulang |
 | Deploy gagal build | Pastikan Root Directory = `bot/` agar script `build` terbaca |
 
 ## Catatan

@@ -26,5 +26,8 @@ export const config = {
   apiVersion: env('WHATSAPP_API_VERSION', 'v25.0'),
   supabaseUrl: env('SUPABASE_URL'),
   serviceRoleKey: env('SUPABASE_SERVICE_ROLE_KEY'),
+  vapidPublicKey: env('VAPID_PUBLIC_KEY'),
+  vapidPrivateKey: env('VAPID_PRIVATE_KEY'),
+  vapidSubject: env('VAPID_SUBJECT', 'mailto:sakunode@gmail.com'),
   dryRun: env('BOT_DRY_RUN', 'false') === 'true',
 }

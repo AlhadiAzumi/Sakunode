@@ -8,6 +8,7 @@ import InsightCard from './components/InsightCard'
 import LandingPage from './components/LandingPage'
 import LogoMark from './components/LogoMark'
 import MoneyFlow from './components/MoneyFlow'
+import NotificationsBell from './components/NotificationsBell'
 import PixelIcon from './components/PixelIcon'
 import Reveal from './components/Reveal'
 import SavingsCard from './components/SavingsCard'
@@ -271,6 +272,7 @@ export default function App() {
             </button>
 
             <div className="header-actions">
+              <NotificationsBell />
               <button
                 type="button"
                 className="user-chip"

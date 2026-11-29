@@ -63,7 +63,7 @@ create policy "Users can read own WhatsApp link"
 -- Pastikan tabel transactions masuk publication supabase_realtime
 ```
 
-> Bot memakai **service_role key**, yang melewati RLS. Jangan pernah memasukkan service_role key ke variabel `VITE_` website.
+> Bot memakai **service_role key**, yang melewati RLS. Jangan pernah memasukkan service_role key ke variabel `VITE_` website. Untuk notifikasi PWA, jalankan juga bagian `notifications` dan `push_subscriptions` dari `supabase/setup.sql`.
 
 ## 3. Isi `.env`
 
@@ -83,6 +83,10 @@ WHATSAPP_APP_SECRET=...
 WHATSAPP_TOKEN=EAAG...
 WHATSAPP_PHONE_NUMBER_ID=123456789
 WHATSAPP_API_VERSION=v25.0
+
+VAPID_PUBLIC_KEY=...
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:sakunode@gmail.com
 
 BOT_DRY_RUN=false
 ```
@@ -205,7 +209,7 @@ curl -X POST http://localhost:3001/webhook ^
 ## Batasan saat ini
 
 - Parser masih berbasis aturan; kalimat sangat bebas belum selalu dipahami.
-- Bot tidak membalas chat WA (one-way); konfirmasi dan rekap hanya tampil di website.
+- Bot tidak membalas chat WA (one-way); konfirmasi tampil sebagai notifikasi PWA bila diaktifkan, dan rekap tetap ada di website.
 - Edit satu transaksi masih lewat website; penghapusan lewat WA hanya untuk catatan terakhir atau semua catatan.
 - Mode dry-run menyimpan data di memory, hilang saat bot dimatikan.
 - Nomor WA dipakai sebagai identitas; pastikan user melakukan verifikasi OTP.

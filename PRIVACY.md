@@ -72,6 +72,7 @@ Sakunode is a web application available at [https://sakunode.web.id](https://sak
 - **Email account data:** email address and authentication data. We never store your password. Authentication is handled by Supabase Auth.
 - **Transaction data from the web dashboard:** transaction type, amount, category, date, optional note, category budgets, and savings target that you enter yourself.
 - **Transaction data from the WhatsApp bot:** the phone number you register, messages and commands you send, amounts and categories you provide, the OTP code, and WhatsApp message IDs to prevent duplicate processing.
+- **Notification data:** if you enable browser notifications, we store your push subscription endpoint and its encryption keys so Sakunode can notify you when a WhatsApp transaction is saved. You can stop this by clearing site data or unsubscribing in your browser.
 - **Device data:** in local mode without Supabase, notes stay in your own browser `localStorage` and are not sent to our servers.
 
 We do not use third-party ads, trackers, or analytics to build a marketing profile of you.

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getCategory, isSavingsTx } from '../lib/categories'
+import { enablePushNotifications, notificationPermission } from '../lib/push'
 import { isCloudMode, supabase } from '../lib/supabase'
 
 const STORAGE_KEY = 'catatan-uang:transactions:v1'
@@ -90,6 +91,9 @@ export function AppProvider({ children }) {
   const [profile, setProfile] = useState(defaultProfile)
   const [toast, setToast] = useState(null)
   const [lastSyncedTx, setLastSyncedTx] = useState(null)
+  const [notifications, setNotifications] = useState([])
+  const [notificationsLoading, setNotificationsLoading] = useState(false)
+  const [pushBusy, setPushBusy] = useState(false)
 
   // Id yang dibuat/dihapus lewat web tidak perlu memicu toast realtime dobel.
   const localInsertIds = useRef(new Set())
@@ -252,6 +256,61 @@ export function AppProvider({ children }) {
       if (channel) supabase.removeChannel(channel)
     }
   }, [userId, showToast, rememberLocalId])
+
+  // Notifikasi dari bot WhatsApp muncul di lonceng web lewat tabel notifications.
+  useEffect(() => {
+    if (!isCloudMode || !userId) {
+      setNotifications([])
+      return undefined
+    }
+
+    let active = true
+    let channel
+    setNotificationsLoading(true)
+    supabase
+      .from('notifications')
+      .select('id, title, body, type, source_id, read_at, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(50)
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) showToast('Gagal memuat notifikasi: ' + error.message, 'error')
+        else setNotifications(data || [])
+        setNotificationsLoading(false)
+      })
+
+    channel = supabase
+      .channel(`notification-live-${userId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${userId}`,
+      }, (payload) => {
+        if (!active) return
+        if (payload.eventType === 'DELETE') {
+          const id = payload.old?.id
+          if (id) setNotifications((prev) => prev.filter((item) => item.id !== id))
+          return
+        }
+        const item = payload.new
+        if (!item?.id) return
+        setNotifications((prev) => {
+          if (payload.eventType === 'UPDATE') {
+            return prev.map((current) => (current.id === item.id ? item : current))
+          }
+          if (prev.some((current) => current.id === item.id)) return prev
+          return [item, ...prev].slice(0, 50)
+        })
+      })
+      .subscribe()
+
+    return () => {
+      active = false
+      if (channel) supabase.removeChannel(channel)
+    }
+  }, [userId, showToast])
 
   useEffect(() => {
     if (!isCloudMode || !userId) return undefined
@@ -516,6 +575,59 @@ export function AppProvider({ children }) {
     showToast('Semua catatan & pengaturan di perangkat ini dihapus.')
   }, [showToast])
 
+  const unreadNotifications = useMemo(
+    () => notifications.filter((item) => !item.read_at).length,
+    [notifications],
+  )
+
+  const markNotificationRead = useCallback(async (id) => {
+    if (!isCloudMode || !userId) return
+    const readAt = new Date().toISOString()
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read_at: readAt })
+      .eq('id', id)
+      .eq('user_id', userId)
+    if (error) {
+      showToast('Gagal menandai notifikasi: ' + error.message, 'error')
+      return
+    }
+    setNotifications((prev) => prev.map((item) => (item.id === id ? { ...item, read_at: readAt } : item)))
+  }, [userId, showToast])
+
+  const markAllNotificationsRead = useCallback(async () => {
+    if (!isCloudMode || !userId) return
+    const readAt = new Date().toISOString()
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read_at: readAt })
+      .eq('user_id', userId)
+      .is('read_at', null)
+    if (error) {
+      showToast('Gagal menandai notifikasi: ' + error.message, 'error')
+      return
+    }
+    setNotifications((prev) => prev.map((item) => ({ ...item, read_at: item.read_at || readAt })))
+  }, [userId, showToast])
+
+  const enablePush = useCallback(async () => {
+    if (!isCloudMode || !userId) {
+      showToast('Masuk ke akun Sakunode dulu.', 'error')
+      return false
+    }
+    setPushBusy(true)
+    try {
+      await enablePushNotifications(userId)
+      showToast('Notifikasi Sakunode aktif di perangkat ini.')
+      return true
+    } catch (error) {
+      showToast(error?.message || 'Gagal mengaktifkan notifikasi.', 'error')
+      return false
+    } finally {
+      setPushBusy(false)
+    }
+  }, [userId, showToast])
+
   const value = useMemo(() => ({
     mode: isCloudMode ? 'cloud' : 'local',
     user: session?.user || null,
@@ -527,6 +639,14 @@ export function AppProvider({ children }) {
     updateSettings,
     profile,
     updateProfile,
+    notifications,
+    notificationsLoading,
+    unreadNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    pushBusy,
+    pushPermission: notificationPermission(),
+    enablePush,
     toast,
     showToast,
     addTransaction,
@@ -540,6 +660,8 @@ export function AppProvider({ children }) {
     clearLocalData,
   }), [
     authLoading, dataLoading, transactions, lastSyncedTx, settings, updateSettings, profile, updateProfile, toast, showToast,
+    notifications, notificationsLoading, unreadNotifications, markNotificationRead, markAllNotificationsRead,
+    pushBusy, enablePush,
     addTransaction, updateTransaction, deleteTransaction,
     signIn, signUp, signInWithGoogle, signOut, exportData, clearLocalData,
     session?.user,

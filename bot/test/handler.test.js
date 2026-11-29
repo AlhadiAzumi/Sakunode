@@ -248,6 +248,25 @@ test('tabungan lewat chat mengurangi sisa tanpa masuk pengeluaran', async () => 
   assert.equal(totals.income - totals.expense - totals.savings, 4920000)
 })
 
+test('setiap catatan yang tersimpan membuat notifikasi', async () => {
+  config.dryRun = true
+  const phone = '6282626262626'
+  await store.requestLink('user-notif', phone, '555666', LINK_TOKEN)
+  await store.verifyOtp(phone, '555666', LINK_TOKEN)
+  const userId = await store.getLinkedUser(phone)
+
+  await collectReply('halo', phone)
+  assert.equal((await store.listNotifications(userId)).length, 0)
+
+  await collectReply('keluar 10rb kopi', phone)
+  await collectReply('nabung 15 ribu', phone)
+
+  const items = await store.listNotifications(userId)
+  assert.equal(items.length, 2)
+  assert.ok(items.some((item) => item.title === 'Uang keluar tersimpan'))
+  assert.ok(items.some((item) => item.title === 'Tabungan tersimpan'))
+})
+
 test('nomor yang sudah terhubung ke akun lain tidak bisa diambil alih', async () => {
   config.dryRun = true
   const phone = '6281313131313'

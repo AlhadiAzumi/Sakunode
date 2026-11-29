@@ -49,7 +49,7 @@ Untuk mengaktifkan **mode cloud + akun**:
    VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
    ```
 
-4. Buat tabel & aturan akses. **Cara tercepat (dan disarankan):** buka `supabase/setup.sql`, salin seluruh isinya, paste di **Supabase → SQL Editor**, lalu klik **Run**. File itu adalah versi lengkap, termasuk `GRANT` hak akses dan aktivasi Realtime. SQL ringkas di bawah hanya untuk gambaran:
+4. Buat tabel & aturan akses. **Cara tercepat (dan disarankan):** buka `supabase/setup.sql`, salin seluruh isinya, paste di **Supabase → SQL Editor**, lalu klik **Run**. File itu adalah versi lengkap, termasuk `GRANT` hak akses dan aktivasi Realtime untuk transaksi serta notifikasi. SQL ringkas di bawah hanya untuk gambaran:
 
 ```sql
 create table if not exists public.transactions (
@@ -216,6 +216,8 @@ Singkatnya:
 6. Tiap `message.id` hanya diproses sekali. Webhook dilindungi HMAC-SHA256.
 
 Bisa dicoba dulu tanpa Meta/Supabase dengan `BOT_DRY_RUN=true`. Balasan bot muncul di terminal.
+
+Notifikasi PWA otomatis dibuat setiap transaksi atau tabungan dari WhatsApp berhasil tersimpan. Buka ikon lonceng di website, lalu pilih **Aktifkan notifikasi** supaya notifikasi juga muncul di perangkat. Pasangan kunci VAPID wajib dipasang di Vercel project bot, dan website memakai kunci publik bawaan atau `VITE_VAPID_PUBLIC_KEY`.
 
 ## Ide lanjutan
 

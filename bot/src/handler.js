@@ -1,4 +1,5 @@
 import { getCategory } from '../../src/lib/categories.js'
+import { notifyTransaction } from './notifications.js'
 import { normalizePhone, parseMessage } from './parser.js'
 import * as store from './store.js'
 import { sendText } from './whatsapp.js'
@@ -121,6 +122,12 @@ export async function handleMessage(message, { send = sendText } = {}) {
       bot_message_id: message.id || null,
       created_at: new Date().toISOString(),
     })
+    await notifyTransaction({
+      userId,
+      title: 'Tabungan tersimpan',
+      body: `${rupiah(parsed.amount)} • Tabungan`,
+      sourceId: message.id || null,
+    })
     let totals = { income: 0, expense: 0, savings: 0, count: 0 }
     try {
       totals = await store.getMonthTotals(userId, parsed.date.slice(0, 7))
@@ -155,6 +162,12 @@ export async function handleMessage(message, { send = sendText } = {}) {
       created_at: new Date().toISOString(),
     })
     const category = getCategory(parsed.type, parsed.category)
+    await notifyTransaction({
+      userId,
+      title: parsed.type === 'income' ? 'Uang masuk tersimpan' : 'Uang keluar tersimpan',
+      body: `${rupiah(parsed.amount)} • ${category.label}`,
+      sourceId: message.id || null,
+    })
     // Transaksi sudah tersimpan. Kalau rekap gagal, jangan sampai user
     // dikabari "gagal menyimpan". Kirim konfirmasi dengan rekap kosong.
     let totals = { income: 0, expense: 0, savings: 0, count: 0 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import BotCommands from './BotCommands'
 import FundFlowDiagram from './FundFlowDiagram'
 import InstallApp from './InstallApp'
+import NotificationsBell from './NotificationsBell'
 import PixelIcon from './PixelIcon'
 import LogoMark from './LogoMark'
 import Reveal from './Reveal'
@@ -211,6 +212,7 @@ export default function LandingPage({ onEnter, isLoggedIn = false }) {
                 Syarat
               </a>
             </div>
+            <NotificationsBell />
             <DarkPill onClick={onEnter} className="hidden sm:inline-flex">{navLabel}</DarkPill>
             <button
               type="button"

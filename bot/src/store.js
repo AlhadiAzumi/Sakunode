@@ -13,6 +13,8 @@ const admin = config.dryRun || !config.supabaseUrl || !config.serviceRoleKey
 const dryLinks = new Map()
 const dryTransactions = []
 const dryOtps = new Map()
+const dryNotifications = []
+const dryPushSubscriptions = new Map()
 let drySequence = 0
 
 const requireAdmin = () => {
@@ -344,6 +346,144 @@ export async function deleteAllTransactions(userId) {
     .select('id')
   if (error) throw error
   return data?.length || 0
+}
+
+// Notifikasi tersimpan per user. sourceId dipakai sebagai idempotency key
+// supaya pesan WhatsApp yang dobel tidak membuat notifikasi dobel.
+export async function insertNotification({ userId, title, body = '', type = 'transaction', sourceId = null }) {
+  if (!sourceId) return { id: `dry-notif-${++drySequence}`, duplicate: false }
+
+  if (!admin) {
+    const existing = dryNotifications.find((item) => item.source_id === sourceId)
+    if (existing) return { ...existing, duplicate: true }
+    const item = {
+      id: `dry-notif-${++drySequence}`,
+      user_id: userId,
+      title,
+      body,
+      type,
+      source_id: sourceId,
+      read_at: null,
+      created_at: new Date().toISOString(),
+    }
+    dryNotifications.push(item)
+    return { ...item, duplicate: false }
+  }
+
+  const { data, error } = await requireAdmin()
+    .from('notifications')
+    .upsert({
+      user_id: userId,
+      title,
+      body,
+      type,
+      source_id: sourceId,
+    }, { onConflict: 'source_id', ignoreDuplicates: true })
+    .select('id, source_id')
+    .maybeSingle()
+  if (error) throw error
+  return { id: data?.id || null, source_id: sourceId, duplicate: !data }
+}
+
+export async function listNotifications(userId, limit = 30) {
+  if (!admin) {
+    return dryNotifications
+      .filter((item) => item.user_id === userId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, limit)
+  }
+  const { data, error } = await requireAdmin()
+    .from('notifications')
+    .select('id, title, body, type, source_id, read_at, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return data || []
+}
+
+export async function markNotificationRead(userId, notificationId) {
+  if (!admin) {
+    const item = dryNotifications.find((row) => row.id === notificationId && row.user_id === userId)
+    if (item) item.read_at = new Date().toISOString()
+    return Boolean(item)
+  }
+  const { data, error } = await requireAdmin()
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('id', notificationId)
+    .eq('user_id', userId)
+    .select('id')
+    .maybeSingle()
+  if (error) throw error
+  return Boolean(data)
+}
+
+export async function markAllNotificationsRead(userId) {
+  if (!admin) {
+    let changed = 0
+    for (const item of dryNotifications) {
+      if (item.user_id === userId && !item.read_at) {
+        item.read_at = new Date().toISOString()
+        changed += 1
+      }
+    }
+    return changed
+  }
+  const { data, error } = await requireAdmin()
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .is('read_at', null)
+    .select('id')
+  if (error) throw error
+  return data?.length || 0
+}
+
+export async function upsertPushSubscription(userId, subscription) {
+  const row = {
+    user_id: userId,
+    endpoint: subscription.endpoint,
+    p256dh: subscription.keys?.p256dh || '',
+    auth: subscription.keys?.auth || '',
+  }
+  if (!admin) {
+    dryPushSubscriptions.set(`${userId}:${row.endpoint}`, { ...row })
+    return row
+  }
+  const { data, error } = await requireAdmin()
+    .from('push_subscriptions')
+    .upsert(row, { onConflict: 'user_id,endpoint' })
+    .select('id, endpoint')
+    .maybeSingle()
+  if (error) throw error
+  return data || row
+}
+
+export async function listPushSubscriptions(userId) {
+  if (!admin) {
+    return [...dryPushSubscriptions.values()].filter((item) => item.user_id === userId)
+  }
+  const { data, error } = await requireAdmin()
+    .from('push_subscriptions')
+    .select('id, endpoint, p256dh, auth')
+    .eq('user_id', userId)
+  if (error) throw error
+  return data || []
+}
+
+export async function removePushSubscription(userId, endpoint) {
+  if (!admin) {
+    dryPushSubscriptions.delete(`${userId}:${endpoint}`)
+    return true
+  }
+  const { error } = await requireAdmin()
+    .from('push_subscriptions')
+    .delete()
+    .eq('user_id', userId)
+    .eq('endpoint', endpoint)
+  if (error) throw error
+  return true
 }
 
 export async function resolveUser(accessToken) {
