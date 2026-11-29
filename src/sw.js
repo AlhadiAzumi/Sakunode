@@ -30,15 +30,25 @@ self.addEventListener('push', (event) => {
 
   const url = new URL(payload.url || '/dashboard', self.location.origin)
   const title = payload.title || 'Sakunode'
+  const rawUnread = Number(payload.unread)
+  const unread = Number.isFinite(rawUnread) ? Math.max(0, Math.round(rawUnread)) : 1
   const options = {
     body: payload.body || '',
     icon: payload.icon || '/icon-192.png',
     badge: '/icon-192.png',
     tag: payload.tag || 'sakunode',
+    renotify: Boolean(payload.renotify),
     data: { url: url.href },
   }
 
-  event.waitUntil(self.registration.showNotification(title, options))
+  const badgeTask = typeof self.navigator?.setAppBadge === 'function'
+    ? self.navigator.setAppBadge(unread).catch(() => {})
+    : Promise.resolve()
+
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(title, options),
+    badgeTask,
+  ]))
 })
 
 self.addEventListener('notificationclick', (event) => {

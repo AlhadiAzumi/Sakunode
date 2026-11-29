@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getCategory, isSavingsTx } from '../lib/categories'
-import { enablePushNotifications, notificationPermission } from '../lib/push'
+import { enablePushNotifications, notificationPermission, setAppBadge } from '../lib/push'
 import { isCloudMode, supabase } from '../lib/supabase'
 
 const STORAGE_KEY = 'catatan-uang:transactions:v1'
@@ -579,6 +579,10 @@ export function AppProvider({ children }) {
     () => notifications.filter((item) => !item.read_at).length,
     [notifications],
   )
+
+  useEffect(() => {
+    setAppBadge(isCloudMode && userId ? unreadNotifications : 0)
+  }, [userId, unreadNotifications])
 
   const markNotificationRead = useCallback(async (id) => {
     if (!isCloudMode || !userId) return

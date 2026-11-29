@@ -52,6 +52,30 @@ test('notifikasi tersimpan per user dan bisa ditandai dibaca', async () => {
   assert.equal((await store.listNotifications(userId)).every((item) => Boolean(item.read_at)), true)
 })
 
+test('jumlah notifikasi belum dibaca dihitung per user', async () => {
+  config.dryRun = true
+  const userId = 'user-badge'
+
+  assert.equal(await store.countUnreadNotifications(userId), 0)
+  await store.insertNotification({
+    userId,
+    title: 'Uang masuk tersimpan',
+    body: 'Rp75.000 • Gaji',
+    sourceId: 'badge-1',
+  })
+  await store.insertNotification({
+    userId,
+    title: 'Uang keluar tersimpan',
+    body: 'Rp10.000 • Makan',
+    sourceId: 'badge-2',
+  })
+  assert.equal(await store.countUnreadNotifications(userId), 2)
+
+  const items = await store.listNotifications(userId)
+  await store.markNotificationRead(userId, items[0].id)
+  assert.equal(await store.countUnreadNotifications(userId), 1)
+})
+
 test('langganan push bisa disimpan, dibaca, dan dihapus', async () => {
   config.dryRun = true
   const userId = 'user-push'

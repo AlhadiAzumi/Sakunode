@@ -16,11 +16,19 @@ export async function notifyTransaction({ userId, title, body, sourceId = null }
     })
     if (record?.duplicate) return record
     if (!config.dryRun) {
+      let unread = 1
+      try {
+        unread = await store.countUnreadNotifications(userId)
+      } catch (error) {
+        console.error('[Notifikasi] Gagal menghitung notifikasi belum dibaca:', error)
+      }
       await sendPushToUser(userId, {
         title,
         body,
         url: '/dashboard',
-        tag: sourceId || 'sakunode',
+        tag: 'sakunode-transaction',
+        renotify: true,
+        unread,
         icon: '/icon-192.png',
       })
     }

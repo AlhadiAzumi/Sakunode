@@ -385,6 +385,19 @@ export async function insertNotification({ userId, title, body = '', type = 'tra
   return { id: data?.id || null, source_id: sourceId, duplicate: !data }
 }
 
+export async function countUnreadNotifications(userId) {
+  if (!admin) {
+    return dryNotifications.filter((item) => item.user_id === userId && !item.read_at).length
+  }
+  const { count, error } = await requireAdmin()
+    .from('notifications')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .is('read_at', null)
+  if (error) throw error
+  return count || 0
+}
+
 export async function listNotifications(userId, limit = 30) {
   if (!admin) {
     return dryNotifications

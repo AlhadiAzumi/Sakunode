@@ -23,6 +23,18 @@ export function notificationPermission() {
   return Notification.permission
 }
 
+// Badge angka didukung di desktop dan iOS. Di Android Chrome, dot launcher
+// muncul otomatis dari notifikasi yang masih aktif, jadi panggil ini aman
+// walau tidak terlihat di platform tersebut.
+export async function setAppBadge(count) {
+  if (typeof navigator === 'undefined' || typeof navigator.setAppBadge !== 'function') return
+  try {
+    await navigator.setAppBadge(Math.max(0, Math.round(Number(count) || 0)))
+  } catch {
+    // Badge opsional. Kegagalannya tidak boleh mengganggu aplikasi.
+  }
+}
+
 export async function enablePushNotifications(userId) {
   if (!userId) throw new Error('Masuk ke akun Sakunode dulu.')
   if (!pushSupported()) throw new Error('Browser ini belum mendukung notifikasi.')
