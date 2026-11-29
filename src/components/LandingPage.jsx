@@ -652,6 +652,8 @@ export default function LandingPage({ onEnter, isLoggedIn = false }) {
             </button>
           </div>
         </Reveal>
+
+        <InstallApp />
       </section>
 
       <footer className="bg-white px-4 py-10 sm:px-6 lg:px-8">
@@ -702,7 +704,6 @@ export default function LandingPage({ onEnter, isLoggedIn = false }) {
         </div>
       </footer>
 
-      <InstallApp />
       <SyncToast tx={demoSync} onClose={closeDemoSync} />
     </div>
   )

@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import PixelIcon from './PixelIcon'
+import Reveal from './Reveal'
 
 const DISMISS_KEY = 'sakunode-install-dismissed'
 
 export default function InstallApp() {
   const [prompt, setPrompt] = useState(null)
-  const [visible, setVisible] = useState(false)
+  const [hidden, setHidden] = useState(false)
   const [ios, setIos] = useState(false)
 
   useEffect(() => {
-    if (window.sessionStorage?.getItem(DISMISS_KEY)) return undefined
     const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone
-    if (standalone) return undefined
+    if (standalone || window.sessionStorage?.getItem(DISMISS_KEY)) {
+      setHidden(true)
+      return undefined
+    }
 
     setIos(/iPad|iPhone|iPod/.test(window.navigator.userAgent || ''))
 
@@ -19,26 +22,24 @@ export default function InstallApp() {
       event.preventDefault()
       setPrompt(event)
     }
-    const onInstalled = () => setVisible(false)
+    const onInstalled = () => setHidden(true)
     window.addEventListener('beforeinstallprompt', onPrompt)
     window.addEventListener('appinstalled', onInstalled)
 
-    const timer = setTimeout(() => setVisible(true), 1800)
     return () => {
-      clearTimeout(timer)
       window.removeEventListener('beforeinstallprompt', onPrompt)
       window.removeEventListener('appinstalled', onInstalled)
     }
   }, [])
 
-  if (!visible) return null
+  if (hidden) return null
 
   const dismiss = () => {
-    setVisible(false)
+    setHidden(true)
     try {
       window.sessionStorage?.setItem(DISMISS_KEY, '1')
     } catch {
-      // Penyimpanan bisa diblokir, banner tetap bisa ditutup untuk sesi ini.
+      // Penyimpanan bisa diblokir, kartu tetap bisa ditutup untuk sesi ini.
     }
   }
 
@@ -50,39 +51,44 @@ export default function InstallApp() {
   }
 
   const hint = ios
-    ? 'Di Safari, ketuk Bagikan lalu Tambah ke Layar Utama.'
+    ? 'Di Safari, ketuk Bagikan lalu pilih Tambah ke Layar Utama.'
     : prompt
-      ? 'Pakai seperti aplikasi, tetap sinkron dengan web.'
+      ? 'Buka seperti aplikasi, data tetap sinkron dengan web.'
       : 'Buka menu browser, lalu pilih Install Sakunode.'
 
   return (
-    <div className="fixed bottom-4 left-1/2 z-[60] w-[calc(100%-24px)] max-w-md -translate-x-1/2 sm:bottom-6">
-      <div className="install-banner flex items-center gap-3 rounded-2xl border border-blue-100 bg-white/95 p-3 shadow-[0_18px_50px_rgba(15,23,42,0.18)] backdrop-blur-xl">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white">
-          <PixelIcon name="download" size={18} />
+    <Reveal delay={120} className="mx-auto mt-10 max-w-3xl rounded-3xl border border-blue-100 bg-white/90 p-5 shadow-[0_20px_50px_rgba(37,99,235,0.10)] backdrop-blur-xl sm:p-6">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white">
+          <PixelIcon name="download" size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12.5px] font-extrabold text-slate-900">Pasang Sakunode</p>
-          <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{hint}</p>
+          <p className="text-[14px] font-extrabold text-slate-900">Pasang Sakunode di perangkatmu</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">{hint}</p>
         </div>
         {!ios && prompt && (
           <button
             type="button"
             onClick={install}
-            className="shrink-0 rounded-full bg-blue-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition hover:bg-blue-700"
+            className="shrink-0 rounded-full bg-blue-600 px-4 py-2.5 text-[12px] font-bold text-white transition hover:bg-blue-700"
           >
-            Pasang
+            Pasang aplikasi
           </button>
+        )}
+        {!ios && !prompt && (
+          <span className="shrink-0 rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-bold text-slate-500">
+            Lewat menu browser
+          </span>
         )}
         <button
           type="button"
           onClick={dismiss}
           aria-label="Tutup"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
         >
-          <PixelIcon name="close" size={13} />
+          <PixelIcon name="close" size={14} />
         </button>
       </div>
-    </div>
+    </Reveal>
   )
 }
