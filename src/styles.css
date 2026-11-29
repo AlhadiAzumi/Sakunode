@@ -1799,6 +1799,24 @@ code {
   border-right: 1px solid var(--dash-line);
 }
 
+.dash-sidebar__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--dash-line);
+}
+.dash-sidebar__head .dash-sidebar__brand {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.dash-sidebar__head .notifications-panel {
+  width: min(18.5rem, calc(100vw - 32px));
+}
+@media (max-width: 960px) {
+  .dash-sidebar__head .notification-bell { display: none; }
+}
+
 .dash-sidebar__brand {
   display: flex;
   align-items: center;
@@ -1808,7 +1826,6 @@ code {
   background: none;
   color: var(--text);
   text-align: left;
-  border-bottom: 1px solid var(--dash-line);
 }
 .dash-sidebar__brand-mark {
   width: 40px;

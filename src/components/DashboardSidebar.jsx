@@ -1,4 +1,5 @@
 import LogoMark from './LogoMark'
+import NotificationsBell from './NotificationsBell'
 import PixelIcon from './PixelIcon'
 import { DASHBOARD_TABS } from '../lib/navigation'
 import { currentMonthKey, formatMonthLabel, shiftMonth } from '../lib/format'
@@ -25,13 +26,16 @@ export default function DashboardSidebar({
         className={`dash-sidebar${open ? ' is-open' : ''}`}
         aria-label="Panel navigasi dashboard"
       >
-        <button type="button" className="dash-sidebar__brand" onClick={onHome}>
-          <span className="dash-sidebar__brand-mark"><LogoMark className="h-full w-full rounded-[8px]" /></span>
-          <span>
-            <strong>Sakunode</strong>
-            <small>CATATAN UANG HARIAN</small>
-          </span>
-        </button>
+        <div className="dash-sidebar__head">
+          <button type="button" className="dash-sidebar__brand" onClick={onHome}>
+            <span className="dash-sidebar__brand-mark"><LogoMark className="h-full w-full rounded-[8px]" /></span>
+            <span>
+              <strong>Sakunode</strong>
+              <small>CATATAN UANG HARIAN</small>
+            </span>
+          </button>
+          <NotificationsBell />
+        </div>
 
         <nav className="dash-sidebar__nav" aria-label="Navigasi utama dashboard">
           <p className="dash-sidebar__label">MENU UTAMA</p>
