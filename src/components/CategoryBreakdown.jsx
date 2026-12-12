@@ -2,12 +2,12 @@ import PixelIcon from './PixelIcon'
 import CategoryIcon from './CategoryIcon'
 import { formatRupiah } from '../lib/format'
 
-export default function CategoryBreakdown({ categories }) {
+export default function CategoryBreakdown({ categories, periodPhrase = 'bulan ini' }) {
   if (!categories.length) {
     return (
       <div className="panel-empty">
         <span><PixelIcon name="trending-up" size={30} /></span>
-        <p>Belum ada pengeluaran bulan ini.</p>
+        <p>Belum ada pengeluaran {periodPhrase}.</p>
       </div>
     )
   }

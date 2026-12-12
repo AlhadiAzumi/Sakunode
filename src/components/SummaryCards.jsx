@@ -1,28 +1,28 @@
 import PixelIcon from './PixelIcon'
 import { formatRupiah } from '../lib/format'
 
-export default function SummaryCards({ income, expense, savings = 0, balance }) {
+export default function SummaryCards({ income, expense, savings = 0, balance, periodLabel = 'Bulan ini' }) {
   const cards = [
     {
       label: 'Uang masuk',
       value: income,
       icon: 'arrow-down-left',
       tone: 'in',
-      caption: 'Bulan ini',
+      caption: periodLabel,
     },
     {
       label: 'Uang keluar',
       value: expense,
       icon: 'arrow-up-right',
       tone: 'out',
-      caption: 'Bulan ini',
+      caption: periodLabel,
     },
     {
       label: 'Tabungan',
       value: savings,
       icon: 'piggy',
       tone: 'savings',
-      caption: 'Bulan ini',
+      caption: periodLabel,
     },
     {
       label: balance >= 0 ? 'Sisa uang' : 'Defisit',

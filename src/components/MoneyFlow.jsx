@@ -36,14 +36,14 @@ function buildItems(income, expenseItems, savings = 0) {
   return items.sort((a, b) => b.amount - a.amount)
 }
 
-export default function MoneyFlow({ income, expenses, savings = 0, savingsTarget = 0 }) {
+export default function MoneyFlow({ income, expenses, savings = 0, savingsTarget = 0, periodPhrase = 'bulan ini' }) {
   const items = useMemo(() => buildItems(income, expenses, savings), [income, expenses, savings])
   const total = items.reduce((sum, item) => sum + item.amount, 0)
   const hasLeftover = items.some((item) => item.isLeftover)
   const allocated = expenses.reduce((sum, item) => sum + item.amount, 0) + savings
   const sourceLabel = income > 0 && income >= allocated
-    ? 'Uang masuk bulan ini'
-    : 'Total uang teralokasi bulan ini'
+    ? `Uang masuk ${periodPhrase}`
+    : `Total uang teralokasi ${periodPhrase}`
 
   if (!items.length || total <= 0) {
     return (
@@ -128,10 +128,10 @@ export default function MoneyFlow({ income, expenses, savings = 0, savingsTarget
       <p className="flow-board__foot">
         <PixelIcon name="check" size={13} />
         {income > 0 && hasLeftover
-          ? 'Total semua pos di atas sama dengan uang masuk bulan ini. Sisa yang belum dipakai tetap tercatat.'
+          ? `Total semua pos di atas sama dengan uang masuk ${periodPhrase}. Sisa yang belum dipakai tetap tercatat.`
           : savings > 0
             ? 'Tabungan ikut masuk peta ini, tetapi tidak dihitung sebagai pengeluaran.'
-            : 'Total semua pos di atas sama dengan total pengeluaran bulan ini. Belum ada tabungan yang tercatat.'}
+            : `Total semua pos di atas sama dengan total pengeluaran ${periodPhrase}. Belum ada tabungan yang tercatat.`}
       </p>
     </div>
   )

@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
 import CategoryIcon from './CategoryIcon'
+import ConfirmDialog from './ConfirmDialog'
 import PixelIcon from './PixelIcon'
 import { getCategory, isSavingsTx } from '../lib/categories'
 import { formatDayHeading, formatRupiah } from '../lib/format'
 
-export default function TransactionList({ items, onEdit, onDelete, compact = false }) {
+export default function TransactionList({ items, onEdit, onDelete, compact = false, periodPhrase = 'bulan ini' }) {
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -29,14 +32,21 @@ export default function TransactionList({ items, onEdit, onDelete, compact = fal
     return Array.from(groups.entries()).sort((a, b) => b[0].localeCompare(a[0]))
   }, [filtered])
 
-  const requestDelete = (tx) => {
-    const category = getCategory(tx.type, tx.category)
-    if (window.confirm(`Hapus catatan "${category.label}" sebesar ${formatRupiah(tx.amount)}?`)) {
-      onDelete(tx.id)
+  const confirmDelete = async () => {
+    if (!pendingDelete) return
+    setDeleting(true)
+    try {
+      await onDelete(pendingDelete.id)
+      setPendingDelete(null)
+    } finally {
+      setDeleting(false)
     }
   }
 
+  const pendingCategory = pendingDelete ? getCategory(pendingDelete.type, pendingDelete.category) : null
+
   return (
+    <>
     <div className="transaction-list">
       {!compact && (
         <div className="transaction-list__tools">
@@ -73,7 +83,7 @@ export default function TransactionList({ items, onEdit, onDelete, compact = fal
       {!grouped.length ? (
         <div className="panel-empty">
           <span><PixelIcon name="receipt" size={30} /></span>
-          <p>{items.length ? 'Tidak ada catatan yang cocok.' : 'Belum ada catatan bulan ini.'}</p>
+          <p>{items.length ? 'Tidak ada catatan yang cocok.' : `Belum ada catatan ${periodPhrase}.`}</p>
         </div>
       ) : (
         grouped.map(([date, entries]) => (
@@ -110,7 +120,7 @@ export default function TransactionList({ items, onEdit, onDelete, compact = fal
                     <button
                       type="button"
                       className="transaction-row__delete"
-                      onClick={() => requestDelete(tx)}
+                      onClick={() => setPendingDelete(tx)}
                       aria-label={`Hapus catatan ${category.label}`}
                       title="Hapus"
                     >
@@ -124,5 +134,17 @@ export default function TransactionList({ items, onEdit, onDelete, compact = fal
         ))
       )}
     </div>
+    <ConfirmDialog
+      open={Boolean(pendingDelete)}
+      title="Hapus catatan ini?"
+      description={pendingDelete && pendingCategory
+        ? `${pendingCategory.label} sebesar ${formatRupiah(pendingDelete.amount)} akan dihapus. Kamu masih bisa membatalkannya lewat tombol Batalkan setelah dihapus.`
+        : ''}
+      confirmLabel="Hapus catatan"
+      busy={deleting}
+      onCancel={() => { if (!deleting) setPendingDelete(null) }}
+      onConfirm={confirmDelete}
+    />
+    </>
   )
 }

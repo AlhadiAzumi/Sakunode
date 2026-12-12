@@ -106,13 +106,19 @@ export function AppProvider({ children }) {
     setTimeout(() => ref.current.delete(id), 15000)
   }, [])
 
-  const showToast = useCallback((message, tone = 'success') => {
-    setToast({ message, tone, id: Date.now() })
+  const showToast = useCallback((message, tone = 'success', options = {}) => {
+    setToast({
+      message,
+      tone,
+      id: Date.now(),
+      action: options.action || null,
+      duration: options.duration || 3200,
+    })
   }, [])
 
   useEffect(() => {
     if (!toast) return undefined
-    const timer = setTimeout(() => setToast(null), 3200)
+    const timer = setTimeout(() => setToast(null), toast.duration || 3200)
     return () => clearTimeout(timer)
   }, [toast])
 
@@ -485,6 +491,42 @@ export function AppProvider({ children }) {
     setLastSyncedTx((prev) => (prev?.id === id ? null : prev))
   }, [rememberLocalId])
 
+  // Dipakai tombol "Batalkan" setelah hapus. Baris dikembalikan dengan id yang
+  // sama supaya relasi dan sumber transaksi tetap utuh.
+  const restoreTransaction = useCallback(async (tx) => {
+    if (!tx?.id || !tx?.date) throw new Error('Data catatan tidak lengkap.')
+    const record = {
+      id: tx.id,
+      user_id: userId || 'local',
+      type: tx.type === 'income' ? 'income' : 'expense',
+      amount: Math.max(0, Math.round(Number(tx.amount) || 0)),
+      category: tx.category || 'lainnya',
+      note: tx.note || '',
+      date: tx.date,
+      created_at: tx.created_at || new Date().toISOString(),
+      source: tx.source || 'web',
+      bot_message_id: tx.bot_message_id || null,
+    }
+
+    if (isCloudMode) {
+      rememberLocalId(localInsertIds, record.id)
+      const { data, error } = await supabase.from('transactions').insert(record).select().single()
+      if (error) {
+        localInsertIds.current.delete(record.id)
+        throw error
+      }
+      setTransactions((prev) => [data, ...prev])
+      return data
+    }
+
+    setTransactions((prev) => {
+      const next = [record, ...prev]
+      writeLocal(next)
+      return next
+    })
+    return record
+  }, [userId, rememberLocalId])
+
   const signIn = useCallback(async (email, password, captchaToken = '') => {
     if (!isCloudMode) return
     const { error } = await supabase.auth.signInWithPassword({
@@ -729,6 +771,7 @@ export function AppProvider({ children }) {
     addTransaction,
     updateTransaction,
     deleteTransaction,
+    restoreTransaction,
     signIn,
     signUp,
     signInWithGoogle,
@@ -739,7 +782,7 @@ export function AppProvider({ children }) {
     authLoading, dataLoading, transactions, lastSyncedTx, settings, updateSettings, profile, updateProfile, toast, showToast,
     notifications, notificationsLoading, unreadNotifications, markNotificationRead, markAllNotificationsRead,
     pushBusy, pushTestBusy, pushState, enablePush, testPush,
-    addTransaction, updateTransaction, deleteTransaction,
+    addTransaction, updateTransaction, deleteTransaction, restoreTransaction,
     signIn, signUp, signInWithGoogle, signOut, exportData, clearLocalData,
     session?.user,
   ])

@@ -349,6 +349,10 @@ code {
 .button--outline:hover { border-color: var(--primary); color: var(--primary); }
 .button--ghost { background: var(--surface-soft); color: var(--muted); }
 .button--ghost:hover { background: var(--border); color: var(--text); }
+.button--soft { background: var(--primary-soft); color: var(--primary-dark); }
+.button--soft:hover:not(:disabled) { background: #dbeafe; }
+.button--danger { background: #be123c; color: #fff; }
+.button--danger:hover:not(:disabled) { background: #9f1239; box-shadow: 0 16px 32px rgba(190, 18, 60, 0.24); }
 .button--danger-ghost { background: var(--coral-soft); color: #be123c; }
 .button--danger-ghost:hover { background: #ffe4e6; }
 .button--full { width: 100%; }
@@ -753,6 +757,17 @@ code {
 .amount-input span { font-size: 18px; font-weight: 800; color: var(--primary); }
 .amount-input input { border: 0; background: transparent; padding: 8px 0; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; outline: none; width: 100%; }
 
+.quick-amounts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -10px; }
+.quick-amounts__hint { font-size: 11px; font-weight: 700; color: var(--muted); }
+.quick-amounts__chip {
+  border: 1px solid var(--border); background: var(--surface-soft);
+  border-radius: 999px; padding: 6px 11px;
+  font-size: 11.5px; font-weight: 700; color: var(--text);
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s var(--ease);
+}
+.quick-amounts__chip:hover { border-color: #bfdbfe; background: var(--primary-soft); transform: translateY(-1px); }
+.quick-amounts__chip:active { transform: translateY(0) scale(0.97); }
+
 .category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .category-chip {
   border: 1px solid var(--border); background: var(--surface-soft);
@@ -772,6 +787,28 @@ code {
 .form-error { color: #be123c; background: var(--coral-soft); border-radius: 9px; padding: 9px 12px; font-size: 12.5px; font-weight: 600; margin: 0; }
 .form-notice { color: var(--primary-dark); background: var(--primary-soft); border-radius: 9px; padding: 9px 12px; font-size: 12.5px; font-weight: 600; margin: 0; }
 .modal__actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+@media (max-width: 520px) {
+  .modal__actions { flex-wrap: wrap; }
+  .modal__actions .button { flex: 1 1 auto; }
+  .modal__actions .button--primary { flex-basis: 100%; }
+}
+
+/* Dialog konfirmasi hapus */
+.confirm-backdrop { z-index: 70; }
+.confirm-dialog {
+  width: min(420px, 100%);
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; gap: 8px; padding: 26px 24px 22px;
+}
+.confirm-dialog__icon {
+  width: 48px; height: 48px; display: grid; place-items: center;
+  border-radius: 14px; background: var(--coral-soft); color: #be123c;
+  margin-bottom: 4px;
+}
+.confirm-dialog__title { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.confirm-dialog__text { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.confirm-dialog__actions { display: flex; gap: 10px; width: 100%; margin-top: 12px; }
+.confirm-dialog__actions .button { flex: 1; justify-content: center; }
 
 /* ---------- Auth ---------- */
 
@@ -1233,6 +1270,13 @@ code {
   max-width: calc(100vw - 32px);
 }
 .toast--error { background: #9f1239; }
+.toast__action {
+  border: 0; background: rgba(255, 255, 255, 0.16); color: #fff;
+  border-radius: 999px; padding: 5px 10px;
+  font-size: 12px; font-weight: 800;
+  transition: background 0.18s ease;
+}
+.toast__action:hover { background: rgba(255, 255, 255, 0.3); }
 @keyframes toast-in {
   from { opacity: 0; transform: translate(-50%, 14px) scale(0.96); }
   to { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -2204,6 +2248,40 @@ code {
 .dash-shell .fab { border-radius: 10px; box-shadow: 4px 4px 0 var(--ink); }
 .dash-shell .fab:hover { box-shadow: 5px 5px 0 var(--ink); }
 .dash-shell .bottom-nav { display: none !important; }
+
+/* Pemilih bulan ringkas untuk layar kecil, karena navigasi bulan di sidebar tersembunyi. */
+.month-switcher { display: none; }
+.month-switcher__button {
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: transparent; color: var(--muted);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.month-switcher__button:hover:not(:disabled) { background: var(--primary-soft); color: var(--primary-dark); }
+.month-switcher__button:disabled { opacity: 0.35; cursor: not-allowed; }
+.month-switcher__label {
+  min-width: 108px; text-align: center;
+  font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.month-switcher__today {
+  border: 0; border-radius: 999px; padding: 6px 10px;
+  background: var(--primary-soft); color: var(--primary-dark);
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+}
+.month-switcher__today:hover { background: #dbeafe; }
+
+@media (max-width: 960px) {
+  .dash-main .month-switcher {
+    display: flex; align-items: center; gap: 4px;
+    width: fit-content; max-width: 100%;
+    margin: 0 auto 16px; padding: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--dash-line, var(--border));
+    border-radius: 999px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  }
+}
 
 .dash-topbar {
   position: sticky;

@@ -43,6 +43,11 @@ export const formatMonthLabel = (monthKeyValue) => {
   return `${MONTH_NAMES[m - 1] || ''} ${y}`
 }
 
+// "Bulan ini" hanya dipakai saat periode yang dilihat memang bulan berjalan.
+export const formatPeriodLabel = (monthKeyValue) => (
+  monthKeyValue === currentMonthKey() ? 'Bulan ini' : formatMonthLabel(monthKeyValue)
+)
+
 export const formatShortMonthLabel = (monthKeyValue) => {
   const [y, m] = monthKeyValue.split('-').map(Number)
   return `${MONTH_NAMES[m - 1]?.slice(0, 3) || ''} ${String(y).slice(-2)}`

@@ -8,6 +8,7 @@ import InsightCard from './components/InsightCard'
 import LandingPage from './components/LandingPage'
 import LogoMark from './components/LogoMark'
 import MoneyFlow from './components/MoneyFlow'
+import MonthSwitcher from './components/MonthSwitcher'
 import NotificationsBell from './components/NotificationsBell'
 import PixelIcon from './components/PixelIcon'
 import Reveal from './components/Reveal'
@@ -27,7 +28,7 @@ import {
   getTrend,
   summarize,
 } from './lib/analytics'
-import { currentMonthKey } from './lib/format'
+import { currentMonthKey, formatMonthLabel, formatPeriodLabel } from './lib/format'
 import { DASHBOARD_TABS } from './lib/navigation'
 import { buildPath, isProtectedPath, navigate, normalizePath, routeFromPath } from './lib/router'
 
@@ -55,7 +56,12 @@ function Toast({ toast }) {
   return (
     <div className={`toast toast--${toast.tone}`} role="status" key={toast.id}>
       {toast.tone === 'error' ? <PixelIcon name="alert" size={16} /> : <PixelIcon name="check" size={16} />}
-      {toast.message}
+      <span className="toast__message">{toast.message}</span>
+      {toast.action && (
+        <button type="button" className="toast__action" onClick={() => toast.action.onClick?.()}>
+          {toast.action.label}
+        </button>
+      )}
     </div>
   )
 }
@@ -63,7 +69,7 @@ function Toast({ toast }) {
 export default function App() {
   const {
     mode, user, authLoading, dataLoading, transactions, lastSyncedTx, settings, profile, toast,
-    addTransaction, updateTransaction, deleteTransaction, showToast,
+    addTransaction, updateTransaction, deleteTransaction, restoreTransaction, showToast,
   } = useApp()
 
   const initialRoute = useMemo(
@@ -81,12 +87,16 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const isLoggedIn = mode === 'local' || Boolean(user)
+  const monthLabel = formatMonthLabel(month)
+  const periodLabel = formatPeriodLabel(month)
+  const isCurrentPeriod = month === currentMonthKey()
+  const periodPhrase = isCurrentPeriod ? 'bulan ini' : `pada ${monthLabel}`
 
   const monthItems = useMemo(() => getMonthTransactions(transactions, month), [transactions, month])
   const summary = useMemo(() => summarize(monthItems), [monthItems])
   const categories = useMemo(() => expenseByCategory(monthItems), [monthItems])
   const trend = useMemo(() => getTrend(transactions, month), [transactions, month])
-  const insight = useMemo(() => getInsight(transactions, monthItems), [transactions, monthItems])
+  const insight = useMemo(() => getInsight(transactions, monthItems, month), [transactions, monthItems, month])
   const budgetStatus = useMemo(() => getBudgetStatus(monthItems, settings.budgets), [monthItems, settings.budgets])
   const savingsProgress = useMemo(() => getSavingsProgress(summary.savings, settings.savingsTarget), [summary.savings, settings.savingsTarget])
   const overBudget = budgetStatus.filter((item) => item.status === 'over')
@@ -209,7 +219,7 @@ export default function App() {
     setModalOpen(true)
   }
 
-  const handleSave = async (payload) => {
+  const handleSave = async (payload, options = {}) => {
     try {
       if (editing) {
         await updateTransaction(editing.id, payload)
@@ -218,17 +228,33 @@ export default function App() {
         await addTransaction(payload)
         showToast('Catatan tersimpan. Terus pantau uangmu!')
       }
-      setModalOpen(false)
-      setEditing(null)
+      if (!options.keepOpen) {
+        setModalOpen(false)
+        setEditing(null)
+      }
     } catch (error) {
       throw error
     }
   }
 
   const handleDelete = async (id) => {
+    const deleted = transactions.find((item) => item.id === id)
     try {
       await deleteTransaction(id)
-      showToast('Catatan dihapus.')
+      showToast('Catatan dihapus.', 'success', deleted ? {
+        duration: 6000,
+        action: {
+          label: 'Batalkan',
+          onClick: async () => {
+            try {
+              await restoreTransaction(deleted)
+              showToast('Catatan dikembalikan.')
+            } catch (error) {
+              showToast(error?.message || 'Gagal mengembalikan catatan.', 'error')
+            }
+          },
+        },
+      } : undefined)
     } catch (error) {
       showToast(error?.message || 'Gagal menghapus catatan.', 'error')
     }
@@ -296,6 +322,7 @@ export default function App() {
         </header>
 
         <main className="app-main dash-main">
+          {tab !== 'settings' && <MonthSwitcher month={month} onChange={setMonth} />}
           {dataLoading && mode === 'cloud' ? (
             <LoadingScreen />
           ) : tab === 'home' ? (
@@ -303,7 +330,7 @@ export default function App() {
               <div className="page-heading dash-intro">
                 <div>
                   <h1>Halo, {displayName}</h1>
-                  <p>Yuk lihat ke mana uangmu pergi <span className="text-gradient font-extrabold">bulan ini</span>.</p>
+                  <p>Yuk lihat ke mana uangmu pergi <span className="text-gradient font-extrabold">{periodPhrase}</span>.</p>
                 </div>
                 <button type="button" className="button button--primary button--add-desktop" onClick={openAdd}>
                   <span className="button__icon"><PixelIcon name="plus" size={13} /></span>
@@ -322,7 +349,13 @@ export default function App() {
                 </div>
               )}
 
-              <SummaryCards income={summary.income} expense={summary.expense} savings={summary.savings} balance={summary.balance} />
+              <SummaryCards
+                income={summary.income}
+                expense={summary.expense}
+                savings={summary.savings}
+                balance={summary.balance}
+                periodLabel={periodLabel}
+              />
 
               {overBudget.length > 0 && (
                 <div className="alert-banner alert-banner--danger" role="status">
@@ -346,11 +379,18 @@ export default function App() {
               <div className="dash-card-grid">
                 <Reveal className="dash-span-2" delay={60}>
                   <section className="panel panel--flow">
-                    <MoneyFlow income={summary.income} expenses={categories} savings={summary.savings} savingsTarget={settings.savingsTarget} />
+                    <MoneyFlow income={summary.income} expenses={categories} savings={summary.savings} savingsTarget={settings.savingsTarget} periodPhrase={periodPhrase} />
                   </section>
                 </Reveal>
 
-                <Reveal delay={100}><SavingsCard progress={savingsProgress} onOpenSettings={() => switchTab('settings', 'budget')} /></Reveal>
+                <Reveal delay={100}>
+                  <SavingsCard
+                    progress={savingsProgress}
+                    periodLabel={periodLabel}
+                    isCurrentPeriod={isCurrentPeriod}
+                    onOpenSettings={() => switchTab('settings', 'budget')}
+                  />
+                </Reveal>
 
                 <Reveal delay={140}><BudgetPanel budgets={budgetStatus} onOpenSettings={() => switchTab('settings', 'budget')} /></Reveal>
 
@@ -366,7 +406,7 @@ export default function App() {
                 <Reveal delay={120}>
                   <section className="panel h-full">
                     <h2 className="panel__title">Pengeluaran terbesar</h2>
-                    <CategoryBreakdown categories={categories} />
+                    <CategoryBreakdown categories={categories} periodPhrase={periodPhrase} />
                   </section>
                 </Reveal>
 
@@ -378,7 +418,7 @@ export default function App() {
                       </div>
                       <button type="button" className="link-button" onClick={() => switchTab('notes')}>Lihat semua <PixelIcon name="arrow-right" size={14} /></button>
                     </div>
-                    <TransactionList items={[...monthItems].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5)} onEdit={openEdit} onDelete={handleDelete} compact />
+                    <TransactionList items={[...monthItems].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5)} onEdit={openEdit} onDelete={handleDelete} compact periodPhrase={periodPhrase} />
                   </section>
                 </Reveal>
               </div>
@@ -388,7 +428,7 @@ export default function App() {
               <div className="page-heading dash-intro">
                 <div>
                   <h1>Catatan <span className="text-gradient">uang</span></h1>
-                  <p>{monthItems.length} transaksi bulan ini. Ketuk catatan untuk mengubahnya.</p>
+                  <p>{monthItems.length} transaksi {periodPhrase}. Ketuk catatan untuk mengubahnya.</p>
                 </div>
                 <button type="button" className="button button--primary button--add-desktop" onClick={openAdd}>
                   <span className="button__icon"><PixelIcon name="plus" size={13} /></span>
@@ -396,7 +436,7 @@ export default function App() {
                 </button>
               </div>
               <section className="panel">
-                <TransactionList items={[...monthItems].sort((a, b) => (b.date || '').localeCompare(a.date || ''))} onEdit={openEdit} onDelete={handleDelete} />
+                <TransactionList items={[...monthItems].sort((a, b) => (b.date || '').localeCompare(a.date || ''))} onEdit={openEdit} onDelete={handleDelete} periodPhrase={periodPhrase} />
               </section>
             </div>
           ) : (
@@ -416,6 +456,7 @@ export default function App() {
             key={item.id}
             className={tab === item.id ? 'is-active' : ''}
             onClick={() => switchTab(item.id)}
+            aria-current={tab === item.id ? 'page' : undefined}
           >
             <span className="bottom-nav__icon"><PixelIcon name={item.icon} size={19} /></span>
             <span>{item.label}</span>

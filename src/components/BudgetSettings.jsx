@@ -47,7 +47,7 @@ export default function BudgetSettings() {
             placeholder="Misal 1000000"
           />
         </div>
-        <small>Sisa pemasukan setelah pengeluaran dihitung sebagai tabungan.</small>
+        <small>Tabungan dihitung dari catatan kategori Tabungan. Sisa pemasukan tetap tampil di kartu Sisa uang.</small>
       </label>
 
       <div className="field">

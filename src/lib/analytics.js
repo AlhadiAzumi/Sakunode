@@ -1,5 +1,5 @@
-import { EXPENSE_CATEGORIES, getCategory, isSavingsTx } from './categories'
-import { formatRupiah, shiftMonth, toDateKey } from './format'
+import { EXPENSE_CATEGORIES, getCategory, isSavingsTx } from './categories.js'
+import { currentMonthKey, formatMonthLabel, formatRupiah, shiftMonth, toDateKey } from './format.js'
 
 export const getMonthTransactions = (transactions, monthKey) =>
   transactions.filter((tx) => String(tx.date || '').startsWith(monthKey))
@@ -82,7 +82,45 @@ const expenseInRange = (transactions, from, to) =>
     })
     .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0)
 
-export const getInsight = (transactions, monthItems) => {
+export const getInsight = (transactions, monthItems, monthKey = currentMonthKey()) => {
+  const categories = expenseByCategory(monthItems)
+  const top = categories[0]
+
+  if (monthKey !== currentMonthKey()) {
+    const previousKey = shiftMonth(monthKey, -1)
+    const current = summarize(monthItems)
+    const previous = summarize(getMonthTransactions(transactions, previousKey))
+    const monthLabel = formatMonthLabel(monthKey)
+
+    let headline
+    if (previous.expense > 0 && current.expense > previous.expense) {
+      const pct = Math.round(((current.expense - previous.expense) / previous.expense) * 100)
+      headline = `Pengeluaran ${monthLabel} naik ${pct}% dibanding bulan sebelumnya. Yuk, cek kategori terbesarnya.`
+    } else if (previous.expense > 0 && current.expense < previous.expense) {
+      const pct = Math.round(((previous.expense - current.expense) / previous.expense) * 100)
+      headline = `Kamu lebih hemat ${pct}% di ${monthLabel} dibanding bulan sebelumnya. Pertahankan!`
+    } else if (current.expense > 0) {
+      headline = `Kamu mengeluarkan ${formatRupiah(current.expense)} di ${monthLabel}. Terus catat supaya polanya makin jelas.`
+    } else {
+      headline = `Belum ada pengeluaran tercatat di ${monthLabel}. Mulai catat supaya polanya terlihat.`
+    }
+
+    const detail = top
+      ? `Kategori terbesar ${monthLabel}: ${top.label} (${formatRupiah(top.amount)}, ${Math.round(top.pct)}% dari total pengeluaran bulan itu).`
+      : `Belum ada kategori pengeluaran di ${monthLabel}. Catatan yang kamu simpan akan muncul di sini.`
+
+    return {
+      mode: 'month',
+      headline,
+      detail,
+      thisWeek: current.expense,
+      lastWeek: previous.expense,
+      currentLabel: monthLabel,
+      previousLabel: formatMonthLabel(previousKey),
+      top,
+    }
+  }
+
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const thisStart = new Date(today)
@@ -92,8 +130,6 @@ export const getInsight = (transactions, monthItems) => {
 
   const thisWeek = expenseInRange(transactions, toDateKey(thisStart))
   const lastWeek = expenseInRange(transactions, toDateKey(prevStart), toDateKey(thisStart))
-  const categories = expenseByCategory(monthItems)
-  const top = categories[0]
 
   let headline
   if (lastWeek > 0 && thisWeek > lastWeek) {
@@ -112,5 +148,14 @@ export const getInsight = (transactions, monthItems) => {
     ? `Kategori terbesar bulan ini: ${top.label} (${formatRupiah(top.amount)}, ${Math.round(top.pct)}% dari total pengeluaran).`
     : `Ada ${EXPENSE_CATEGORIES.length} kategori yang siap dipakai saat kamu mulai mencatat.`
 
-  return { headline, detail, thisWeek, lastWeek, top }
+  return {
+    mode: 'week',
+    headline,
+    detail,
+    thisWeek,
+    lastWeek,
+    currentLabel: '7 hari terakhir',
+    previousLabel: '7 hari sebelumnya',
+    top,
+  }
 }

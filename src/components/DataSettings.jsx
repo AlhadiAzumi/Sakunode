@@ -1,9 +1,12 @@
+import { useState } from 'react'
+import ConfirmDialog from './ConfirmDialog'
 import PixelIcon from './PixelIcon'
 import IconLegend from './IconLegend'
 import { useApp } from '../context/useApp'
 
 export default function DataSettings() {
   const { mode, user, transactions, exportData, clearLocalData, signOut, showToast } = useApp()
+  const [confirmClear, setConfirmClear] = useState(false)
 
   const handleSignOut = async () => {
     try {
@@ -14,9 +17,8 @@ export default function DataSettings() {
   }
 
   const handleClear = () => {
-    if (window.confirm('Hapus semua catatan di perangkat ini? Tindakan ini tidak bisa dibatalkan.')) {
-      clearLocalData()
-    }
+    clearLocalData()
+    setConfirmClear(false)
   }
 
   return (
@@ -50,7 +52,7 @@ export default function DataSettings() {
               <PixelIcon name="logout" size={16} /> Keluar akun
             </button>
           ) : (
-            <button type="button" className="button button--danger-ghost" onClick={handleClear}>
+            <button type="button" className="button button--danger-ghost" onClick={() => setConfirmClear(true)}>
               <PixelIcon name="trash" size={16} /> Hapus data lokal
             </button>
           )}
@@ -77,6 +79,14 @@ export default function DataSettings() {
       )}
 
       <IconLegend />
+      <ConfirmDialog
+        open={confirmClear}
+        title="Hapus semua data lokal?"
+        description="Semua catatan dan pengaturan di perangkat ini akan dihapus dan tidak bisa dikembalikan. Unduh data dulu kalau masih dibutuhkan."
+        confirmLabel="Hapus semua"
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={handleClear}
+      />
     </>
   )
 }
