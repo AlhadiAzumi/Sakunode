@@ -10,6 +10,7 @@ import LogoMark from './components/LogoMark'
 import MoneyFlow from './components/MoneyFlow'
 import MonthSwitcher from './components/MonthSwitcher'
 import NotificationsBell from './components/NotificationsBell'
+import OnboardingChecklist from './components/OnboardingChecklist'
 import PixelIcon from './components/PixelIcon'
 import Reveal from './components/Reveal'
 import SavingsCard from './components/SavingsCard'
@@ -338,16 +339,11 @@ export default function App() {
                 </button>
               </div>
 
-              {transactions.length === 0 && (
-                <div className="welcome-banner">
-                  <span className="welcome-banner__icon"><PixelIcon name="sparkles" size={26} /></span>
-                  <div>
-                    <strong>Mulai dari satu catatan.</strong>
-                    <p>Catat uang pertamamu untuk melihat peta uangmu.</p>
-                  </div>
-                  <button type="button" className="button button--primary" onClick={openAdd}>Catat sekarang</button>
-                </div>
-              )}
+              <OnboardingChecklist
+                onOpenAdd={openAdd}
+                onOpenWhatsApp={() => switchTab('settings', 'whatsapp')}
+                onOpenData={() => switchTab('settings', 'data')}
+              />
 
               <SummaryCards
                 income={summary.income}
@@ -399,7 +395,7 @@ export default function App() {
                 <Reveal delay={60}>
                   <section className="panel h-full">
                     <h2 className="panel__title">Naik turun uangmu</h2>
-                    <TrendChart trend={trend} />
+                    <TrendChart trend={trend} selectedMonth={month} onSelectMonth={setMonth} />
                   </section>
                 </Reveal>
 

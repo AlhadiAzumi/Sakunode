@@ -39,7 +39,7 @@ export default function SyncToast({ tx, tick = Date.now(), onClose }) {
 
   return (
     <div
-      className={`sync-toast fixed bottom-5 right-5 z-50 inline-flex max-w-[calc(100vw-40px)] items-center gap-2.5 rounded-full border border-slate-800 bg-slate-950 px-4 py-2.5 text-white shadow-lg ${phase === 'exit' ? 'is-leaving' : ''}`}
+      className={`sync-toast fixed right-5 z-50 inline-flex max-w-[calc(100vw-40px)] items-center gap-2.5 rounded-full border border-slate-800 bg-slate-950 px-4 py-2.5 text-white shadow-lg ${phase === 'exit' ? 'is-leaving' : ''}`}
       role="status"
       aria-live="polite"
     >

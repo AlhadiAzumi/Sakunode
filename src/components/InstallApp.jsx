@@ -1,20 +1,18 @@
 import { useEffect, useState } from 'react'
 import PixelIcon from './PixelIcon'
-
-const DISMISS_KEY = 'sakunode-install-dismissed'
+import { clearInstallPrompt, dismissInstallPrompt, getInstallPrompt, isIosDevice, isStandaloneMode, readInstallDismissed } from '../lib/pwaInstall'
 
 export default function InstallApp() {
-  const [prompt, setPrompt] = useState(() => window.__sakunodeInstallPrompt || null)
+  const [prompt, setPrompt] = useState(() => getInstallPrompt())
   const [visible, setVisible] = useState(false)
   const [ios, setIos] = useState(false)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone
-    if (standalone || window.sessionStorage?.getItem(DISMISS_KEY)) return undefined
+    if (isStandaloneMode() || readInstallDismissed()) return undefined
 
-    setIos(/iPad|iPhone|iPod/.test(window.navigator.userAgent || ''))
-    setPrompt(window.__sakunodeInstallPrompt || null)
+    setIos(isIosDevice())
+    setPrompt(getInstallPrompt())
 
     const onPrompt = (event) => {
       event.preventDefault()
@@ -38,11 +36,7 @@ export default function InstallApp() {
 
   const dismiss = () => {
     setVisible(false)
-    try {
-      window.sessionStorage?.setItem(DISMISS_KEY, '1')
-    } catch {
-      // Penyimpanan bisa diblokir, notifikasi tetap bisa ditutup untuk sesi ini.
-    }
+    dismissInstallPrompt(7)
   }
 
   const install = async () => {
@@ -57,7 +51,7 @@ export default function InstallApp() {
     await prompt.prompt()
     const { outcome } = await prompt.userChoice
     if (outcome === 'accepted') dismiss()
-    window.__sakunodeInstallPrompt = null
+    clearInstallPrompt()
     setPrompt(null)
   }
 

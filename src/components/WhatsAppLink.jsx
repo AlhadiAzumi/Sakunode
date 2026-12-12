@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import BotCommands from './BotCommands'
 import PixelIcon from './PixelIcon'
 import { useApp } from '../context/useApp'
+import { markWhatsAppLinked } from '../lib/onboarding'
 import { supabase } from '../lib/supabase'
 
 const API_URL = (import.meta.env.VITE_BOT_API_URL || '').replace(/\/$/, '')
@@ -57,7 +58,11 @@ export default function WhatsAppLink() {
     if (!API_URL || mode !== 'cloud') return
     let active = true
     callApi('/api/link/status')
-      .then((data) => { if (active) setStatus({ linked: Boolean(data.linked), phone: data.phone }) })
+      .then((data) => {
+        if (!active) return
+        setStatus({ linked: Boolean(data.linked), phone: data.phone })
+        if (data.linked) markWhatsAppLinked()
+      })
       .catch(() => {})
       .finally(() => { if (active) setChecking(false) })
     return () => { active = false }
@@ -76,6 +81,7 @@ export default function WhatsAppLink() {
         if (!active) return
         if (data.linked) {
           setStatus({ linked: true, phone: data.phone })
+          markWhatsAppLinked()
           setWaiting(false)
           setOtp('')
           showToast('Nomor WhatsApp berhasil dihubungkan.')
