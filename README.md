@@ -198,7 +198,8 @@ scripts/generate-icons.mjs generator ikon PWA
 Bot sudah tersedia di folder `bot/` dan memakai database Supabase yang sama dengan
 web. Chat seperti **"masuk uang 500 ribu"** langsung muncul di website lewat Realtime.
 Panduan lengkap ada di **`bot/README.md`**. Untuk deploy `bot/` sebagai project
-Vercel terpisah dengan Meta Cloud API, lihat **`docs/DEPLOY-VERCEL.md`**.
+Vercel terpisah dengan Meta Cloud API, lihat **`docs/DEPLOY-VERCEL.md`**. Checklist
+perawatan rutin ada di **`docs/MAINTENANCE.md`**.
 
 ```
 WhatsApp → Meta Cloud API → webhook /webhook + HMAC → parse pesan → Supabase

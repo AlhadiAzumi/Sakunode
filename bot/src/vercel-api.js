@@ -3,6 +3,7 @@ import { config } from './config.js'
 import * as store from './store.js'
 import { normalizePhone } from './parser.js'
 import { sendWhatsAppMessage } from './meta.js'
+import { pushConfigured, pushSubscriptionCount, sendPushToUser } from './push.js'
 
 function isOriginAllowed(origin) {
   if (!origin) return false
@@ -174,6 +175,36 @@ export async function linkDelete(req, res) {
     const userId = await getUserId(req)
     await store.removeLink(userId)
     return sendJson(req, res, 200, { ok: true })
+  } catch (error) {
+    return fail(req, res, error)
+  }
+}
+
+export async function pushTest(req, res) {
+  try {
+    const userId = await getUserId(req)
+    if (config.dryRun) {
+      return sendJson(req, res, 503, { error: 'Bot masih mode uji. Web Push belum aktif.' })
+    }
+    if (!pushConfigured()) {
+      return sendJson(req, res, 503, {
+        error: 'Kunci VAPID belum terpasang di bot. Pasang VAPID_PUBLIC_KEY dan VAPID_PRIVATE_KEY di Vercel.',
+      })
+    }
+    const subscriptions = await pushSubscriptionCount(userId)
+    if (!subscriptions) {
+      return sendJson(req, res, 404, {
+        error: 'Perangkat ini belum terdaftar. Klik Aktifkan notifikasi dulu.',
+      })
+    }
+    const sent = await sendPushToUser(userId, {
+      title: 'Notifikasi Sakunode aktif',
+      body: 'Ini notifikasi uji dari Sakunode.',
+      url: '/dashboard',
+      tag: 'sakunode-test',
+      icon: '/icon-192.png',
+    })
+    return sendJson(req, res, 200, { ok: sent > 0, sent })
   } catch (error) {
     return fail(req, res, error)
   }
