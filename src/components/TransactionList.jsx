@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import CategoryIcon from './CategoryIcon'
 import ConfirmDialog from './ConfirmDialog'
 import PixelIcon from './PixelIcon'
 import { getCategory, isSavingsTx } from '../lib/categories'
 import { formatDayHeading, formatRupiah } from '../lib/format'
 
-export default function TransactionList({ items, onEdit, onDelete, compact = false, periodPhrase = 'bulan ini' }) {
+export default function TransactionList({ items, onEdit, onSelect, onDelete, compact = false, periodPhrase = 'bulan ini' }) {
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [pendingDelete, setPendingDelete] = useState(null)
@@ -56,7 +56,7 @@ export default function TransactionList({ items, onEdit, onDelete, compact = fal
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari kategori atau catatan…"
+              placeholder="Cari kategori atau catatan..."
               aria-label="Cari catatan"
             />
           </label>
@@ -103,8 +103,8 @@ export default function TransactionList({ items, onEdit, onDelete, compact = fal
                     <button
                       type="button"
                       className="transaction-row__main"
-                      onClick={() => onEdit?.(tx)}
-                      title="Ketuk untuk mengubah"
+                      onClick={() => (onSelect || onEdit)?.(tx)}
+                      title="Lihat detail catatan"
                     >
                       <strong>{category.label}</strong>
                       <span>
@@ -115,7 +115,7 @@ export default function TransactionList({ items, onEdit, onDelete, compact = fal
                       </span>
                     </button>
                     <span className={`transaction-row__amount transaction-row__amount--${isSavingsTx(tx) ? 'savings' : tx.type}`}>
-                      {isSavingsTx(tx) ? '→' : tx.type === 'income' ? '+' : '−'}{formatRupiah(tx.amount)}
+                      {isSavingsTx(tx) ? '+ ' : tx.type === 'income' ? '+' : '- '}{formatRupiah(tx.amount)}
                     </span>
                     <button
                       type="button"

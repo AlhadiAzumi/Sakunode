@@ -17,6 +17,7 @@ import SavingsCard from './components/SavingsCard'
 import Settings from './components/Settings'
 import SyncToast from './components/SyncToast'
 import SummaryCards from './components/SummaryCards'
+import TransactionDetail from './components/TransactionDetail'
 import TransactionList from './components/TransactionList'
 import TrendChart from './components/TrendChart'
 import { useApp } from './context/useApp'
@@ -29,7 +30,8 @@ import {
   getTrend,
   summarize,
 } from './lib/analytics'
-import { currentMonthKey, formatMonthLabel, formatPeriodLabel } from './lib/format'
+import { isSavingsTx } from './lib/categories'
+import { currentMonthKey, formatMonthLabel, formatPeriodLabel, todayKey } from './lib/format'
 import { DASHBOARD_TABS } from './lib/navigation'
 import { buildPath, isProtectedPath, navigate, normalizePath, routeFromPath } from './lib/router'
 
@@ -84,6 +86,7 @@ export default function App() {
   const [month, setMonth] = useState(currentMonthKey())
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
+  const [detailTx, setDetailTx] = useState(null)
   const [syncTick, setSyncTick] = useState(Date.now())
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
@@ -216,13 +219,32 @@ export default function App() {
 
   const openEdit = (tx) => {
     setEditing(tx)
+    setDetailTx(null)
+    setSidebarOpen(false)
+    setModalOpen(true)
+  }
+
+  const openDetail = (tx) => {
+    setDetailTx(tx)
+  }
+
+  const duplicateTx = (tx) => {
+    if (!tx) return
+    setEditing({
+      type: isSavingsTx(tx) ? 'savings' : tx.type,
+      amount: String(tx.amount || ''),
+      category: tx.category,
+      date: todayKey(),
+      note: tx.note || '',
+    })
+    setDetailTx(null)
     setSidebarOpen(false)
     setModalOpen(true)
   }
 
   const handleSave = async (payload, options = {}) => {
     try {
-      if (editing) {
+      if (editing?.id) {
         await updateTransaction(editing.id, payload)
         showToast('Catatan diperbarui.')
       } else {
@@ -242,6 +264,7 @@ export default function App() {
     const deleted = transactions.find((item) => item.id === id)
     try {
       await deleteTransaction(id)
+      if (detailTx?.id === id) setDetailTx(null)
       showToast('Catatan dihapus.', 'success', deleted ? {
         duration: 6000,
         action: {
@@ -414,7 +437,7 @@ export default function App() {
                       </div>
                       <button type="button" className="link-button" onClick={() => switchTab('notes')}>Lihat semua <PixelIcon name="arrow-right" size={14} /></button>
                     </div>
-                    <TransactionList items={[...monthItems].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5)} onEdit={openEdit} onDelete={handleDelete} compact periodPhrase={periodPhrase} />
+                    <TransactionList items={[...monthItems].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5)} onEdit={openEdit} onSelect={openDetail} onDelete={handleDelete} compact periodPhrase={periodPhrase} />
                   </section>
                 </Reveal>
               </div>
@@ -432,7 +455,7 @@ export default function App() {
                 </button>
               </div>
               <section className="panel">
-                <TransactionList items={[...monthItems].sort((a, b) => (b.date || '').localeCompare(a.date || ''))} onEdit={openEdit} onDelete={handleDelete} periodPhrase={periodPhrase} />
+                <TransactionList items={[...monthItems].sort((a, b) => (b.date || '').localeCompare(a.date || ''))} onEdit={openEdit} onSelect={openDetail} onDelete={handleDelete} periodPhrase={periodPhrase} />
               </section>
             </div>
           ) : (
@@ -465,6 +488,13 @@ export default function App() {
         initial={editing}
         onClose={() => { setModalOpen(false); setEditing(null) }}
         onSave={handleSave}
+      />
+      <TransactionDetail
+        tx={detailTx}
+        onClose={() => setDetailTx(null)}
+        onEdit={openEdit}
+        onDuplicate={duplicateTx}
+        onDelete={handleDelete}
       />
       <Toast toast={toast} />
       <SyncToast tx={lastSyncedTx} tick={syncTick} />

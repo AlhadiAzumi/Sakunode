@@ -57,11 +57,12 @@ export default function ConfirmDialog({
     }
 
     document.addEventListener('keydown', onKeyDown)
+    const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       cancelAnimationFrame(frame)
       document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = ''
+      document.body.style.overflow = prevOverflow
       if (previousFocus.current instanceof HTMLElement) previousFocus.current.focus()
     }
   }, [open])
